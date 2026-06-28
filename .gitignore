@@ -1,0 +1,15 @@
+# Personal data — never publish
+wishlist.xlsx
+user_items.json
+data.json
+cache.json
+images/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store

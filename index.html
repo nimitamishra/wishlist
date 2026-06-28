@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Wishlist</title>
+<style>
+  :root {
+    --bg: #faf7f5; --card: #fff; --ink: #2b2b2f; --muted: #8a8690;
+    --line: #ece7e3; --accent: #c8728a; --accent-soft: #f7e7ec;
+    --good: #3a9d6e; --warn: #c8902f; --radius: 16px;
+    --shadow: 0 1px 3px rgba(40,30,35,.06), 0 8px 24px rgba(40,30,35,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 28px 24px 8px; max-width: 1280px; margin: 0 auto; }
+  h1 { margin: 0 0 2px; font-size: 30px; letter-spacing: -.5px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .controls { position: sticky; top: 0; z-index: 20; background: var(--bg);
+    padding: 14px 24px; max-width: 1280px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    border-bottom: 1px solid var(--line); }
+  input[type=search], select, input[type=text], input[type=number] {
+    font: inherit; padding: 9px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; color: var(--ink); outline: none; }
+  input[type=search] { min-width: 200px; flex: 1; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 24px 0;
+    max-width: 1280px; margin: 0 auto; }
+  .tab { border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab .count { opacity: .6; margin-left: 4px; }
+  label.check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .btn-add { margin-left: auto; background: var(--accent); color: #fff; border: none;
+    padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+  .cattotal { max-width: 1280px; margin: 10px auto 0; padding: 0 24px; font-size: 13px; color: var(--muted); }
+  .cattotal b { color: var(--ink); }
+  .grid { max-width: 1280px; margin: 8px auto 110px; padding: 16px 24px;
+    display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card { background: var(--card); border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--shadow); display: flex; flex-direction: column;
+    border: 1px solid var(--line); transition: transform .12s, box-shadow .12s; position: relative; }
+  .card:hover { transform: translateY(-3px);
+    box-shadow: 0 4px 10px rgba(40,30,35,.08), 0 16px 36px rgba(40,30,35,.10); }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+  .card.got .thumb img { filter: grayscale(.7); }
+  .pick { position: absolute; top: 10px; right: 10px; z-index: 3; width: 22px; height: 22px; cursor: pointer; }
+  .thumb { aspect-ratio: 1/1; background: var(--accent-soft); position: relative;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .noimg { color: var(--accent); font-size: 34px; opacity: .5; }
+  .badge { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.92);
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .brand { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .name { font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .pricerow { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .price { font-size: 17px; font-weight: 700; }
+  .price.live { color: var(--good); }
+  .native { font-size: 11px; color: var(--muted); }
+  .price-note { font-size: 11px; color: var(--muted); }
+  .stars { color: var(--accent); font-size: 13px; letter-spacing: 1px; }
+  .spark { height: 22px; margin: 2px 0; }
+  .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+  .btn { flex: 1; text-align: center; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 8px 6px; border-radius: 9px; border: 1px solid var(--line);
+    color: var(--ink); background: #fff; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:hover { filter: brightness(.97); }
+  .err { font-size: 11px; color: var(--warn); }
+  .empty { text-align: center; color: var(--muted); padding: 60px; grid-column: 1/-1; }
+  /* selection bar */
+  .selbar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid var(--line); box-shadow: 0 -4px 20px rgba(40,30,35,.08);
+    padding: 12px 24px; display: none; align-items: center; gap: 16px; z-index: 30; }
+  .selbar.show { display: flex; }
+  .selbar .tot { font-size: 18px; font-weight: 700; }
+  .selbar .lbl { color: var(--muted); font-size: 13px; }
+  .selbar button { margin-left: auto; }
+  /* suggestions */
+  .suggest { max-width: 1280px; margin: 0 auto 40px; padding: 0 24px; }
+  .suggest h2 { font-size: 18px; margin: 8px 0; display: flex; align-items: center; gap: 10px; }
+  .suggest .regen { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .scards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .scard { background: #fff; border: 1px dashed var(--accent); border-radius: 12px; padding: 12px 14px; }
+  .scard .sb { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
+  .scard .sn { font-weight: 600; margin: 2px 0 4px; }
+  .scard .sw { font-size: 12px; color: var(--muted); }
+  .scard a { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; }
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: rgba(40,30,35,.45); display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 460px; padding: 22px;
+    max-height: 90vh; overflow: auto; }
+  .modal h3 { margin: 0 0 14px; }
+  .modal label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  .modal input, .modal select { width: 100%; }
+  .modal .row { display: flex; gap: 10px; }
+  .modal .row > div { flex: 1; }
+  .modal .foot { display: flex; gap: 10px; margin-top: 18px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>My Wishlist ✨</h1>
+  <div class="sub" id="summary">Loading…</div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="controls">
+  <input type="search" id="search" placeholder="Search name, brand, color…" />
+  <select id="sort">
+    <option value="want">Sort: Want most</option>
+    <option value="price-asc">Price: low → high</option>
+    <option value="price-desc">Price: high → low</option>
+    <option value="name">Name A–Z</option>
+  </select>
+  <label class="check"><input type="checkbox" id="hideGot" /> Hide owned</label>
+  <label class="check"><input type="checkbox" id="onlyLive" /> Only live-priced</label>
+  <button class="btn-add" id="openAdd">＋ Add item</button>
+</div>
+
+<div class="cattotal" id="cattotal"></div>
+<div class="grid" id="grid"></div>
+
+<div class="suggest" id="suggestWrap">
+  <h2>You might also like
+    <button class="regen" id="regen">↻ Regenerate with Claude</button>
+  </h2>
+  <div class="scards" id="scards"></div>
+</div>
+
+<footer id="foot"></footer>
+
+<!-- selection total bar -->
+<div class="selbar" id="selbar">
+  <span class="lbl"><b id="selcount">0</b> selected</span>
+  <span class="tot" id="seltot">$0</span>
+  <span class="lbl">estimated total (USD)</span>
+  <button class="btn" id="clearsel" style="flex:0 0 auto;padding:8px 16px">Clear</button>
+</div>
+
+<!-- add-item modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>Add an item</h3>
+    <label>Category</label>
+    <select id="f_category"></select>
+    <div class="row">
+      <div><label>Brand</label><input type="text" id="f_brand" placeholder="e.g. Miu Miu"></div>
+      <div><label>Name</label><input type="text" id="f_name" placeholder="e.g. Arcadie bag"></div>
+    </div>
+    <div class="row">
+      <div><label>Color</label><input type="text" id="f_color"></div>
+      <div><label>Size</label><input type="text" id="f_size"></div>
+    </div>
+    <div class="row">
+      <div><label>Price (USD)</label><input type="number" id="f_price" step="0.01"></div>
+      <div><label>Want level (1–5)</label><input type="number" id="f_want" min="0" max="5"></div>
+    </div>
+    <label>Product link (optional — enables auto photo + live price)</label>
+    <input type="text" id="f_url" placeholder="https://…">
+    <label>Image — paste a URL…</label>
+    <input type="text" id="f_imgurl" placeholder="https://…/photo.jpg">
+    <label>…or upload a photo</label>
+    <input type="file" id="f_imgfile" accept="image/*">
+    <div class="foot">
+      <button class="btn primary" id="saveAdd">Add to wishlist</button>
+      <button class="btn" id="cancelAdd">Cancel</button>
+    </div>
+    <div id="addmsg" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+let DATA = { items: [], categories: [], fx: {} };
+let SUGG = { by_category: {} };
+let activeCat = "All";
+let selected = new Set();
+let llmOn = false;
+
+const $ = (s) => document.querySelector(s);
+
+function field(item, ...keys) {
+  for (const k of keys)
+    for (const f in item.fields)
+      if (f.toLowerCase() === k.toLowerCase() && item.fields[f] != null &&
+          String(item.fields[f]).trim() !== "") return item.fields[f];
+  return null;
+}
+function wantLevel(i) { const v = field(i, "How Badly Do I Want It?"); return v == null ? 0 : Number(v) || 0; }
+
+// --- pricing + FX ---
+function nativePrice(item) {
+  if (item.live_price != null) return { value: item.live_price, cur: item.currency || "USD", live: true };
+  const sp = field(item, "Price");
+  if (sp != null) return { value: Number(sp), cur: "USD", live: false };
+  return null;
+}
+function toUSD(value, cur) {
+  if (value == null) return null;
+  if (!cur || cur === "USD") return value;
+  const rate = DATA.fx && DATA.fx.rates ? DATA.fx.rates[cur] : null;
+  return rate ? value / rate : value; // rate = units of cur per 1 USD
+}
+function usdOf(item) { const p = nativePrice(item); return p ? toUSD(p.value, p.cur) : null; }
+const money = (n, cur) => {
+  if (n == null) return "—";
+  const sym = cur === "JPY" ? "¥" : cur === "EUR" ? "€" : cur === "GBP" ? "£" : "$";
+  return sym + Number(n).toLocaleString(undefined, { maximumFractionDigits: cur === "JPY" ? 0 : 2 });
+};
+const usd = (n) => n == null ? "—" : "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+function sparkline(history) {
+  if (!history || history.length < 2) return "";
+  const w = 200, h = 22, pad = 2, prices = history.map(p => p.price);
+  const mn = Math.min(...prices), mx = Math.max(...prices), span = mx - mn || 1;
+  const pts = history.map((p, i) => {
+    const x = pad + (i / (history.length - 1)) * (w - 2 * pad);
+    const y = h - pad - ((p.price - mn) / span) * (h - 2 * pad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const col = prices[prices.length - 1] <= prices[0] ? "#3a9d6e" : "#c8728a";
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%">
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+function searchUrl(item) {
+  const q = [field(item, "Brand"), field(item, "Name"), field(item, "Color")].filter(Boolean).join(" ");
+  return "https://www.google.com/search?tbm=shop&q=" + encodeURIComponent(q);
+}
+
+function card(item) {
+  const p = nativePrice(item);
+  const brand = field(item, "Brand") || "";
+  const name = field(item, "Name") || field(item, "Type") || "(unnamed item)";
+  const color = field(item, "Color"), size = field(item, "Size") || field(item, "Size (mL)");
+  const got = String(field(item, "Got it?")).toLowerCase() === "true";
+  const want = wantLevel(item);
+  const isSel = selected.has(item.id);
+
+  let priceHtml;
+  if (p) {
+    const u = toUSD(p.value, p.cur);
+    const main = `<span class="price ${p.live ? "live" : ""}">${usd(u)}</span>`;
+    const native = p.cur !== "USD" ? `<span class="native">${money(p.value, p.cur)}</span>` : "";
+    const note = p.live ? `<span class="price-note">live</span>`
+                : (item.url ? `<span class="price-note">from sheet</span>` : "");
+    priceHtml = main + native + note;
+  } else priceHtml = `<span class="price-note">no price yet</span>`;
+
+  const stars = want > 0
+    ? `<div class="stars" title="Want ${want}">${"★".repeat(Math.min(want,5))}${"☆".repeat(Math.max(0,5-want))}</div>` : "";
+  const img = item.image
+    ? `<img loading="lazy" src="${item.image}" onerror="this.parentNode.innerHTML='<div class=&quot;noimg&quot;>🛍️</div>'">`
+    : `<div class="noimg">🛍️</div>`;
+  const errHtml = item.fetch_error && !item.image ? `<div class="err">site blocked auto-fetch</div>` : "";
+  const open = item.url ? `<a class="btn primary" href="${item.url}" target="_blank" rel="noopener">Open</a>` : "";
+  const find = `<a class="btn" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
+
+  return `<div class="card ${got ? "got" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
+    <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Select to total">
+    <div class="thumb">${img}<span class="badge">${item.category}</span></div>
+    <div class="body">
+      ${brand ? `<div class="brand">${brand}</div>` : ""}
+      <div class="name">${name}</div>
+      ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
+      <div class="pricerow">${priceHtml}</div>
+      ${sparkline(item.history)}${stars}${errHtml}
+      <div class="actions">${open}${find}</div>
+    </div></div>`;
+}
+
+function visibleItems() {
+  const q = $("#search").value.trim().toLowerCase();
+  let items = DATA.items.slice();
+  if (activeCat !== "All") items = items.filter(i => i.category === activeCat);
+  if ($("#hideGot").checked) items = items.filter(i => String(field(i, "Got it?")).toLowerCase() !== "true");
+  if ($("#onlyLive").checked) items = items.filter(i => i.live_price != null);
+  if (q) items = items.filter(i => JSON.stringify(i.fields).toLowerCase().includes(q));
+  const sort = $("#sort").value;
+  items.sort((a, b) => {
+    if (sort === "name") return String(field(a,"Name")||"").localeCompare(String(field(b,"Name")||""));
+    if (sort === "want") return wantLevel(b) - wantLevel(a);
+    const pa = usdOf(a), pb = usdOf(b);
+    if (pa == null) return 1; if (pb == null) return -1;
+    return sort === "price-asc" ? pa - pb : pb - pa;
+  });
+  return items;
+}
+
+function render() {
+  const items = visibleItems();
+  $("#grid").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">No items match.</div>`;
+  // category total (cost to own everything shown)
+  const tot = items.reduce((s, i) => s + (usdOf(i) || 0), 0);
+  const priced = items.filter(i => usdOf(i) != null).length;
+  $("#cattotal").innerHTML =
+    `Cost to own everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> ` +
+    `<span style="opacity:.7">(${priced}/${items.length} items priced)</span>`;
+  $("#foot").textContent = `Showing ${items.length} of ${DATA.items.length} items`;
+  renderSuggestions();
+  updateSelbar();
+}
+
+function buildTabs() {
+  const counts = {}; DATA.items.forEach(i => counts[i.category] = (counts[i.category]||0)+1);
+  const cats = ["All", ...DATA.categories];
+  $("#tabs").innerHTML = cats.map(c => {
+    const n = c === "All" ? DATA.items.length : (counts[c]||0);
+    return `<button class="tab ${c===activeCat?"active":""}" data-cat="${c}">${c}<span class="count">${n}</span></button>`;
+  }).join("");
+  $("#tabs").querySelectorAll(".tab").forEach(t =>
+    t.onclick = () => { activeCat = t.dataset.cat; buildTabs(); render(); });
+}
+
+// --- selection ---
+function updateSelbar() {
+  const ids = [...selected];
+  const items = DATA.items.filter(i => selected.has(i.id));
+  const tot = items.reduce((s, i) => s + (usdOf(i) || 0), 0);
+  $("#selcount").textContent = ids.length;
+  $("#seltot").textContent = usd(tot);
+  $("#selbar").classList.toggle("show", ids.length > 0);
+}
+document.addEventListener("change", (e) => {
+  if (e.target.classList.contains("pick")) {
+    const id = Number(e.target.dataset.id);
+    if (e.target.checked) selected.add(id); else selected.delete(id);
+    const card = e.target.closest(".card"); if (card) card.classList.toggle("sel", e.target.checked);
+    updateSelbar();
+  }
+});
+$("#clearsel").onclick = () => { selected.clear(); render(); };
+
+// --- suggestions ---
+function renderSuggestions(list) {
+  const cat = activeCat;
+  let items = list;
+  if (!items) {
+    if (cat === "All") {
+      items = [];
+      Object.values(SUGG.by_category || {}).forEach(arr => items.push(...arr.slice(0, 1)));
+    } else items = (SUGG.by_category || {})[cat] || [];
+  }
+  if (!items.length) {
+    $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">No suggestions for this category yet.</div>`;
+    return;
+  }
+  $("#scards").innerHTML = items.map(s => `
+    <div class="scard">
+      <div class="sb">${s.brand || ""}</div>
+      <div class="sn">${s.name || ""}</div>
+      <div class="sw">${s.why || ""}</div>
+      <a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(s.search || (s.brand+" "+s.name))}" target="_blank" rel="noopener">Search →</a>
+    </div>`).join("");
+}
+$("#regen").onclick = async () => {
+  if (!llmOn) {
+    $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">
+      Live suggestions need a Claude API key. Run <code>pip install anthropic</code> and
+      <code>export ANTHROPIC_API_KEY=…</code>, then restart the server. Showing curated picks meanwhile.</div>`;
+    setTimeout(() => renderSuggestions(), 2500);
+    return;
+  }
+  $("#scards").innerHTML = `<div style="color:var(--muted)">Asking Claude…</div>`;
+  const r = await fetch("/api/suggest", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ category: activeCat === "All" ? null : activeCat }) }).then(r => r.json());
+  if (r.available && r.suggestions) renderSuggestions(r.suggestions);
+  else { $("#scards").innerHTML = `<div style="color:var(--warn)">Couldn't generate (${r.error||"unavailable"}). Showing curated picks.</div>`;
+    setTimeout(() => renderSuggestions(), 2500); }
+};
+
+// --- add item modal ---
+function openModal() {
+  const sel = $("#f_category");
+  sel.innerHTML = DATA.categories.map(c => `<option>${c}</option>`).join("") + `<option value="added">+ new category…</option>`;
+  if (activeCat !== "All") sel.value = activeCat;
+  $("#addmsg").textContent = ""; $("#overlay").classList.add("show");
+}
+$("#openAdd").onclick = openModal;
+$("#cancelAdd").onclick = () => $("#overlay").classList.remove("show");
+$("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").classList.remove("show"); };
+
+function fileToDataUrl(file) {
+  return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+}
+$("#saveAdd").onclick = async () => {
+  const payload = {
+    category: $("#f_category").value,
+    Brand: $("#f_brand").value, Name: $("#f_name").value,
+    Color: $("#f_color").value, Size: $("#f_size").value,
+    Price: $("#f_price").value || null,
+    "How Badly Do I Want It?": $("#f_want").value || null,
+    url: $("#f_url").value || null,
+    image_url: $("#f_imgurl").value || null,
+  };
+  const file = $("#f_imgfile").files[0];
+  if (file) payload.image_data = await fileToDataUrl(file);
+  $("#addmsg").textContent = "Saving + fetching photo/price…";
+  const r = await fetch("/api/add", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(payload) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) { $("#overlay").classList.remove("show"); await load(); }
+  else $("#addmsg").textContent = "Couldn't save: " + (r.error || "unknown error");
+};
+
+// --- load ---
+async function load() {
+  DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
+  try { SUGG = await fetch("suggestions.json?_=" + Date.now()).then(r => r.json()); } catch(e) {}
+  try { llmOn = (await fetch("/api/status").then(r => r.json())).llm; } catch(e) { llmOn = false; }
+  const live = DATA.items.filter(i => i.live_price != null).length;
+  const withImg = DATA.items.filter(i => i.image).length;
+  const fxNote = DATA.fx && DATA.fx.rates ? `· FX live` : "";
+  $("#summary").innerHTML = `${DATA.items.length} items · ${withImg} photos · ${live} live-priced ${fxNote} · ` +
+    `updated ${new Date(DATA.generated).toLocaleString()}`;
+  selected.clear();
+  buildTabs(); render();
+}
+
+["#search","#sort","#hideGot","#onlyLive"].forEach(s =>
+  document.addEventListener("input", (e) => { if (e.target.closest(s)) render(); }));
+
+load().catch(() => $("#summary").textContent = "Could not load data.json — start the server with ./run.sh");
+</script>
+</body>
+</html>

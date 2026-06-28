@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""
+Local wishlist server (stdlib only).
+
+Serves the static page plus a small JSON API:
+  POST /api/add      add an item from the UI (link and/or uploaded image)
+  POST /api/suggest  Claude-powered "you might also like"  (optional)
+  POST /api/cheaper  Claude-powered "cheaper elsewhere"    (optional)
+  GET  /api/fx       live exchange rates
+
+Run it with ./run.sh, or:  python3 server.py [port]
+Nothing is exposed beyond localhost.
+"""
+
+import os
+import re
+import sys
+import json
+import time
+import base64
+import datetime
+import urllib.request
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import build
+import llm
+
+HERE = Path(__file__).resolve().parent
+IMAGES_DIR = HERE / "images"
+IMAGES_DIR.mkdir(exist_ok=True)
+USER_ITEMS_FILE = HERE / "user_items.json"
+DATA_FILE = HERE / "data.json"
+
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
+
+
+def load_user_items():
+    if USER_ITEMS_FILE.exists():
+        try:
+            return json.loads(USER_ITEMS_FILE.read_text())
+        except Exception:
+            return []
+    return []
+
+
+def save_image(data_url):
+    """Decode a base64 data URL to images/ and return the relative path."""
+    m = re.match(r"data:image/(\w+);base64,(.+)$", data_url or "", re.S)
+    if not m:
+        return None
+    ext, b64 = m.group(1), m.group(2)
+    fname = f"img_{int(time.time()*1000)}.{ext}"
+    (IMAGES_DIR / fname).write_bytes(base64.b64decode(b64))
+    return f"images/{fname}"
+
+
+def load_data():
+    if DATA_FILE.exists():
+        return json.loads(DATA_FILE.read_text())
+    return {"items": []}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):  # quieter console
+        pass
+
+    # ---- helpers ---------------------------------------------------------- #
+    def _json(self, obj, code=200):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_body(self):
+        n = int(self.headers.get("Content-Length", 0))
+        if not n:
+            return {}
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            return {}
+
+    def _serve_file(self, path):
+        # Confine to the app directory.
+        rel = path.lstrip("/") or "index.html"
+        target = (HERE / rel).resolve()
+        if not str(target).startswith(str(HERE)) or not target.is_file():
+            self.send_error(404)
+            return
+        ctype = {
+            ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+            ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+            ".svg": "image/svg+xml",
+        }.get(target.suffix.lower(), "application/octet-stream")
+        data = target.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    # ---- routes ----------------------------------------------------------- #
+    def do_GET(self):
+        if self.path.startswith("/api/fx"):
+            self._json(build.fetch_fx() or {"available": False})
+            return
+        if self.path.startswith("/api/status"):
+            self._json({"llm": llm.available()})
+            return
+        self._serve_file(self.path.split("?")[0])
+
+    def do_POST(self):
+        body = self._read_body()
+        if self.path.startswith("/api/add"):
+            self._add_item(body)
+        elif self.path.startswith("/api/suggest"):
+            data = load_data()
+            self._json(llm.suggest(data.get("items", []), body.get("category")))
+        elif self.path.startswith("/api/cheaper"):
+            data = load_data()
+            item = next(
+                (i for i in data.get("items", []) if str(i.get("id")) == str(body.get("id"))),
+                None,
+            )
+            self._json(llm.cheaper(item) if item else {"available": False, "error": "not found"})
+        else:
+            self.send_error(404)
+
+    def _add_item(self, body):
+        fields = {}
+        for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
+                  "How Badly Do I Want It?"):
+            v = body.get(k)
+            if v not in (None, ""):
+                fields[k] = v
+        image_path = None
+        if body.get("image_data"):          # uploaded file (base64 data URL)
+            image_path = save_image(body["image_data"])
+        elif body.get("image_url"):          # pasted image URL
+            image_path = body["image_url"]
+
+        entry = {
+            "category": body.get("category") or "added",
+            "fields": fields,
+            "url": body.get("url") or None,
+            "image": image_path,
+            "added": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+        items = load_user_items()
+        items.append(entry)
+        USER_ITEMS_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False))
+
+        # Rebuild data.json so the new item appears (also fetches its photo/price
+        # if it has a link, and refreshes FX). Incremental: existing items skipped.
+        try:
+            build.main()
+            self._json({"ok": True})
+        except Exception as e:
+            self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+
+
+def main():
+    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    print(f"Wishlist running at http://localhost:{PORT}  (Ctrl+C to stop)")
+    print(f"Claude features: {'ON' if llm.available() else 'off (set ANTHROPIC_API_KEY to enable)'}")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nbye")
+
+
+if __name__ == "__main__":
+    main()
