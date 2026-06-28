@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 IMAGES_DIR = HERE / "images"
 IMAGES_DIR.mkdir(exist_ok=True)
 USER_ITEMS_FILE = HERE / "user_items.json"
+OVERRIDES_FILE = HERE / "overrides.json"
 DATA_FILE = HERE / "data.json"
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
@@ -118,6 +119,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self._read_body()
         if self.path.startswith("/api/add"):
             self._add_item(body)
+        elif self.path.startswith("/api/edit"):
+            self._edit_item(body)
         elif self.path.startswith("/api/suggest"):
             data = load_data()
             self._json(llm.suggest(data.get("items", []), body.get("category")))
@@ -157,6 +160,44 @@ class Handler(BaseHTTPRequestHandler):
 
         # Rebuild data.json so the new item appears (also fetches its photo/price
         # if it has a link, and refreshes FX). Incremental: existing items skipped.
+        try:
+            build.main()
+            self._json({"ok": True})
+        except Exception as e:
+            self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+
+    def _edit_item(self, body):
+        """Store an edit for an existing item, keyed by its stable row key."""
+        key = body.get("key")
+        if not key:
+            self._json({"ok": False, "error": "missing key"}, 400)
+            return
+        overrides = {}
+        if OVERRIDES_FILE.exists():
+            try:
+                overrides = json.loads(OVERRIDES_FILE.read_text())
+            except Exception:
+                overrides = {}
+
+        ov = overrides.get(key, {"fields": {}})
+        ov.setdefault("fields", {})
+        for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
+                  "How Badly Do I Want It?"):
+            if k in body:                      # present (even if cleared) -> apply
+                v = body.get(k)
+                if v in (None, ""):
+                    ov["fields"].pop(k, None)  # clearing a field removes the override
+                else:
+                    ov["fields"][k] = v
+        if "url" in body:
+            ov["url"] = body.get("url") or None
+        if body.get("image_data"):
+            ov["image"] = save_image(body["image_data"])
+        elif body.get("image_url"):
+            ov["image"] = body["image_url"]
+
+        overrides[key] = ov
+        OVERRIDES_FILE.write_text(json.dumps(overrides, indent=2, ensure_ascii=False))
         try:
             build.main()
             self._json({"ok": True})

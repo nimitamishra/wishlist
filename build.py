@@ -47,6 +47,7 @@ XLSX = HERE / "wishlist.xlsx"
 CACHE_FILE = HERE / "cache.json"
 DATA_FILE = HERE / "data.json"
 USER_ITEMS_FILE = HERE / "user_items.json"  # items added through the web UI
+OVERRIDES_FILE = HERE / "overrides.json"    # in-UI edits, keyed by stable row key
 FX_URL = "https://open.er-api.com/v6/latest/USD"  # free, no API key
 
 # Re-fetch a cached URL only if it's older than this many hours (incremental mode).
@@ -63,9 +64,19 @@ UA = (
 # --------------------------------------------------------------------------- #
 # Spreadsheet reading
 # --------------------------------------------------------------------------- #
+def _load_json(path, default):
+    if path.exists():
+        try:
+            return json.loads(path.read_text())
+        except Exception:
+            return default
+    return default
+
+
 def read_items():
     """Return a list of item dicts, one per non-empty data row across all tabs."""
     wb = openpyxl.load_workbook(XLSX, data_only=True)
+    overrides = _load_json(OVERRIDES_FILE, {})  # {key: {fields, url, image}}
     items = []
     uid = 0
     for ws in wb.worksheets:
@@ -76,7 +87,7 @@ def read_items():
         link_idx = next(
             (i for i, h in enumerate(header) if h and "link" in str(h).lower()), None
         )
-        for r in rows[1:]:
+        for rownum, r in enumerate(rows[1:], start=2):
             cells = list(r)
             values = [c.value for c in cells]
             if not any(v is not None for v in values):
@@ -100,34 +111,54 @@ def read_items():
                     continue
                 fields[str(h)] = v
 
+            # Apply any in-UI edits for this row (stable key = sheet#rownum).
+            key = f"{ws.title}#{rownum}"
+            ov = overrides.get(key)
+            user_image = None
+            if ov:
+                fields.update(ov.get("fields", {}))
+                if ov.get("url"):
+                    url = ov["url"]
+                user_image = ov.get("image") or None
+
             uid += 1
             items.append(
                 {
                     "id": uid,
+                    "key": key,
                     "category": ws.title,
                     "fields": fields,
                     "url": url,
+                    "user_image": user_image,
                 }
             )
 
     # Merge in items the user added through the web UI.
-    if USER_ITEMS_FILE.exists():
-        try:
-            extra = json.loads(USER_ITEMS_FILE.read_text())
-        except Exception:
-            extra = []
-        for e in extra:
-            uid += 1
-            items.append(
-                {
-                    "id": uid,
-                    "category": e.get("category", "added"),
-                    "fields": e.get("fields", {}),
-                    "url": e.get("url") or None,
-                    "user_added": True,
-                    "user_image": e.get("image") or None,
-                }
-            )
+    extra = _load_json(USER_ITEMS_FILE, [])
+    for idx, e in enumerate(extra):
+        fields = dict(e.get("fields", {}))
+        url = e.get("url") or None
+        image = e.get("image") or None
+        key = f"user#{idx}"
+        ov = overrides.get(key)
+        if ov:
+            fields.update(ov.get("fields", {}))
+            if ov.get("url"):
+                url = ov["url"]
+            if ov.get("image"):
+                image = ov["image"]
+        uid += 1
+        items.append(
+            {
+                "id": uid,
+                "key": key,
+                "category": e.get("category", "added"),
+                "fields": fields,
+                "url": url,
+                "user_added": True,
+                "user_image": image,
+            }
+        )
     return items
 
 

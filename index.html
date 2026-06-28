@@ -150,7 +150,7 @@
 <!-- add-item modal -->
 <div class="overlay" id="overlay">
   <div class="modal">
-    <h3>Add an item</h3>
+    <h3 id="modalTitle">Add an item</h3>
     <label>Category</label>
     <select id="f_category"></select>
     <div class="row">
@@ -263,6 +263,7 @@ function card(item) {
   const errHtml = item.fetch_error && !item.image ? `<div class="err">site blocked auto-fetch</div>` : "";
   const open = item.url ? `<a class="btn primary" href="${item.url}" target="_blank" rel="noopener">Open</a>` : "";
   const find = `<a class="btn" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
+  const edit = `<button class="btn edit" data-id="${item.id}">✎ Edit</button>`;
 
   return `<div class="card ${got ? "got" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
     <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Select to total">
@@ -274,6 +275,7 @@ function card(item) {
       <div class="pricerow">${priceHtml}</div>
       ${sparkline(item.history)}${stars}${errHtml}
       <div class="actions">${open}${find}</div>
+      <div class="actions">${edit}</div>
     </div></div>`;
 }
 
@@ -377,16 +379,47 @@ $("#regen").onclick = async () => {
     setTimeout(() => renderSuggestions(), 2500); }
 };
 
-// --- add item modal ---
+// --- add / edit item modal ---
+let editKey = null;  // null = add mode; otherwise edit an existing item
+
+function resetForm() {
+  ["f_brand","f_name","f_color","f_size","f_price","f_want","f_url","f_imgurl"].forEach(i => $("#"+i).value = "");
+  $("#f_imgfile").value = ""; $("#addmsg").textContent = "";
+}
 function openModal() {
+  editKey = null;
+  $("#modalTitle").textContent = "Add an item";
+  $("#saveAdd").textContent = "Add to wishlist";
   const sel = $("#f_category");
   sel.innerHTML = DATA.categories.map(c => `<option>${c}</option>`).join("") + `<option value="added">+ new category…</option>`;
+  sel.disabled = false;
   if (activeCat !== "All") sel.value = activeCat;
-  $("#addmsg").textContent = ""; $("#overlay").classList.add("show");
+  resetForm(); $("#overlay").classList.add("show");
+}
+function openEdit(item) {
+  editKey = item.key;
+  $("#modalTitle").textContent = "Edit item";
+  $("#saveAdd").textContent = "Save changes";
+  const sel = $("#f_category");
+  sel.innerHTML = `<option>${item.category}</option>`;
+  sel.disabled = true;  // category is the item's tab; not editable here
+  resetForm();
+  $("#f_brand").value = field(item, "Brand") || "";
+  $("#f_name").value = field(item, "Name") || field(item, "Type") || "";
+  $("#f_color").value = field(item, "Color") || "";
+  $("#f_size").value = field(item, "Size") || "";
+  $("#f_price").value = field(item, "Price") || "";
+  $("#f_want").value = wantLevel(item) || "";
+  $("#f_url").value = item.url || "";
+  $("#overlay").classList.add("show");
 }
 $("#openAdd").onclick = openModal;
 $("#cancelAdd").onclick = () => $("#overlay").classList.remove("show");
 $("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").classList.remove("show"); };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".edit");
+  if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
+});
 
 function fileToDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
@@ -403,9 +436,12 @@ $("#saveAdd").onclick = async () => {
   };
   const file = $("#f_imgfile").files[0];
   if (file) payload.image_data = await fileToDataUrl(file);
-  $("#addmsg").textContent = "Saving + fetching photo/price…";
-  const r = await fetch("/api/add", { method: "POST", headers: {"Content-Type":"application/json"},
-    body: JSON.stringify(payload) }).then(r => r.json()).catch(() => ({ok:false}));
+  const editing = editKey != null;
+  if (editing) payload.key = editKey;
+  $("#addmsg").textContent = editing ? "Saving changes + refreshing…" : "Saving + fetching photo/price…";
+  const r = await fetch(editing ? "/api/edit" : "/api/add",
+    { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) })
+    .then(r => r.json()).catch(() => ({ok:false}));
   if (r.ok) { $("#overlay").classList.remove("show"); await load(); }
   else $("#addmsg").textContent = "Couldn't save: " + (r.error || "unknown error");
 };

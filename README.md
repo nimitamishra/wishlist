@@ -17,7 +17,9 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
 - **Price history** sparklines (accumulates as you re-run / schedule builds).
 - **Currency → USD** using live exchange rates, so you see real cost.
 - **Per-category total** ("cost to own everything") + **multi-select total**.
-- **Add items in the UI** — paste a link and/or upload a photo; it persists.
+- **Add & edit items in the UI** — add new items, or fill in/fix existing rows
+  (e.g. ones missing a name or link). Edits are stored as an overlay and never
+  touch your original spreadsheet; adding a link makes that item start fetching.
 - **Suggestions** — curated by default; live "you might also like" with Claude.
 - **Find cheaper** — best-effort web search per item (smarter with Claude).
 - Graceful degradation: blocked/link-less items still show with your data.
