@@ -1,5 +1,9 @@
-# Personal data — never publish
-wishlist.xlsx
+# Personal data — never publish (any wishlist file, but keep the samples)
+*.xlsx
+*.xlsm
+*.csv
+!wishlist.sample.xlsx
+!wishlist.sample.csv
 user_items.json
 overrides.json
 data.json
