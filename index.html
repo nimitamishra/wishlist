@@ -153,14 +153,7 @@
     <h3 id="modalTitle">Add an item</h3>
     <label>Category</label>
     <select id="f_category"></select>
-    <div class="row">
-      <div><label>Brand</label><input type="text" id="f_brand" placeholder="e.g. Miu Miu"></div>
-      <div><label>Name</label><input type="text" id="f_name" placeholder="e.g. Arcadie bag"></div>
-    </div>
-    <div class="row">
-      <div><label>Color</label><input type="text" id="f_color"></div>
-      <div><label>Size</label><input type="text" id="f_size"></div>
-    </div>
+    <div id="dynFields"></div>
     <div class="row">
       <div><label>Price (USD)</label><input type="number" id="f_price" step="0.01"></div>
       <div><label>Want level (1–5)</label><input type="number" id="f_want" min="0" max="5"></div>
@@ -181,7 +174,14 @@
 
 <script>
 let DATA = { items: [], categories: [], fx: {} };
+let SCHEMAS = {};  // category -> [ {key,label,type,options?} ]; "default" is the fallback
 let SUGG = { by_category: {} };
+
+// Universal field keys handled by their own controls (never descriptive).
+const UNIVERSAL_KEYS = ["Price", "How Badly Do I Want It?"];
+function schemaFor(category) {
+  return (SCHEMAS && (SCHEMAS[category] || SCHEMAS["default"])) || [];
+}
 let activeCat = "All";
 let selected = new Set();
 let llmOn = false;
@@ -236,11 +236,52 @@ function searchUrl(item) {
   return "https://www.google.com/search?tbm=shop&q=" + encodeURIComponent(q);
 }
 
+// Build a compact, readable meta line from the category's descriptive attrs.
+function metaLine(item, schema, brand, name) {
+  const skip = new Set(["Brand", "Name", "Type", ...UNIVERSAL_KEYS]);
+  const seen = new Set([String(brand), String(name)]);
+  const parts = [];
+  const fmt = (attr, v) => {
+    if (attr && attr.type === "number") {
+      const n = Number(String(v).replace(/,/g, ""));
+      if (!isNaN(n)) {
+        const s = n.toLocaleString();
+        return attr.key === "Mileage" ? s + " mi" : s;
+      }
+    }
+    return String(v);
+  };
+  // Prefer the category schema order.
+  for (const attr of schema) {
+    if (parts.length >= 4) break;
+    if (skip.has(attr.key)) continue;
+    const v = field(item, attr.key);
+    if (v == null || seen.has(String(v))) continue;
+    parts.push(fmt(attr, v)); seen.add(String(v));
+  }
+  // Fallback: any other descriptive fields the item carries (no schema match).
+  if (!parts.length) {
+    for (const k in item.fields) {
+      if (parts.length >= 4) break;
+      if (skip.has(k) || k === "Got it?") continue;
+      const v = item.fields[k];
+      if (v == null || String(v).trim() === "" || seen.has(String(v))) continue;
+      parts.push(String(v)); seen.add(String(v));
+    }
+  }
+  return parts.join(" · ");
+}
+
 function card(item) {
   const p = nativePrice(item);
-  const brand = field(item, "Brand") || "";
-  const name = field(item, "Name") || field(item, "Type") || "(unnamed item)";
-  const color = field(item, "Color"), size = field(item, "Size") || field(item, "Size (mL)");
+  const schema = schemaFor(item.category);
+  const textKeys = schema.filter(a => a.type === "text").map(a => a.key);
+  // Brand line: explicit Brand, else the first text attribute in the schema.
+  const brand = field(item, "Brand") || (textKeys.length ? field(item, textKeys[0]) : "") || "";
+  // Title: Name/Type if present, else the schema's first couple text attrs.
+  const name = field(item, "Name") || field(item, "Type") ||
+    textKeys.map(k => field(item, k)).filter(Boolean).slice(0, 2).join(" ") || "(unnamed item)";
+  const meta = metaLine(item, schema, brand, name);
   const got = String(field(item, "Got it?")).toLowerCase() === "true";
   const want = wantLevel(item);
   const isSel = selected.has(item.id);
@@ -271,7 +312,7 @@ function card(item) {
     <div class="body">
       ${brand ? `<div class="brand">${brand}</div>` : ""}
       <div class="name">${name}</div>
-      ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
+      ${meta ? `<div class="meta">${meta}</div>` : ""}
       <div class="pricerow">${priceHtml}</div>
       ${sparkline(item.history)}${stars}${errHtml}
       <div class="actions">${open}${find}</div>
@@ -382,8 +423,35 @@ $("#regen").onclick = async () => {
 // --- add / edit item modal ---
 let editKey = null;  // null = add mode; otherwise edit an existing item
 
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// Render category-specific descriptive inputs into #dynFields. `item` (optional)
+// prefills each input from item.fields[key].
+function renderDynFields(category, item) {
+  const schema = schemaFor(category);
+  const cells = schema.map(attr => {
+    const cur = item ? (field(item, attr.key) || "") : "";
+    let input;
+    if (attr.type === "select") {
+      const opts = ['<option value=""></option>']
+        .concat((attr.options || []).map(o =>
+          `<option ${String(cur) === String(o) ? "selected" : ""}>${esc(o)}</option>`));
+      input = `<select class="dynfield" data-fkey="${esc(attr.key)}">${opts.join("")}</select>`;
+    } else {
+      const t = attr.type === "number" ? "number" : "text";
+      input = `<input type="${t}" class="dynfield" data-fkey="${esc(attr.key)}" value="${esc(cur)}">`;
+    }
+    return `<div><label>${esc(attr.label || attr.key)}</label>${input}</div>`;
+  });
+  // Two attributes per row, matching the modal's existing layout.
+  let html = "";
+  for (let i = 0; i < cells.length; i += 2)
+    html += `<div class="row">${cells.slice(i, i + 2).join("")}</div>`;
+  $("#dynFields").innerHTML = html;
+}
+
 function resetForm() {
-  ["f_brand","f_name","f_color","f_size","f_price","f_want","f_url","f_imgurl"].forEach(i => $("#"+i).value = "");
+  ["f_price","f_want","f_url","f_imgurl"].forEach(i => $("#"+i).value = "");
   $("#f_imgfile").value = ""; $("#addmsg").textContent = "";
 }
 function openModal() {
@@ -394,7 +462,9 @@ function openModal() {
   sel.innerHTML = DATA.categories.map(c => `<option>${c}</option>`).join("") + `<option value="added">+ new category…</option>`;
   sel.disabled = false;
   if (activeCat !== "All") sel.value = activeCat;
-  resetForm(); $("#overlay").classList.add("show");
+  resetForm();
+  renderDynFields(sel.value);
+  $("#overlay").classList.add("show");
 }
 function openEdit(item) {
   editKey = item.key;
@@ -404,15 +474,14 @@ function openEdit(item) {
   sel.innerHTML = `<option>${item.category}</option>`;
   sel.disabled = true;  // category is the item's tab; not editable here
   resetForm();
-  $("#f_brand").value = field(item, "Brand") || "";
-  $("#f_name").value = field(item, "Name") || field(item, "Type") || "";
-  $("#f_color").value = field(item, "Color") || "";
-  $("#f_size").value = field(item, "Size") || "";
+  renderDynFields(item.category, item);
   $("#f_price").value = field(item, "Price") || "";
   $("#f_want").value = wantLevel(item) || "";
   $("#f_url").value = item.url || "";
   $("#overlay").classList.add("show");
 }
+// Re-render descriptive inputs when the category changes (add mode only).
+$("#f_category").onchange = () => { if (editKey == null) renderDynFields($("#f_category").value); };
 $("#openAdd").onclick = openModal;
 $("#cancelAdd").onclick = () => $("#overlay").classList.remove("show");
 $("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").classList.remove("show"); };
@@ -425,18 +494,26 @@ function fileToDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
 }
 $("#saveAdd").onclick = async () => {
+  const editing = editKey != null;
+  // Collect descriptive attributes from the dynamic inputs.
+  const fields = {};
+  $("#dynFields").querySelectorAll("[data-fkey]").forEach(el => {
+    const k = el.dataset.fkey, v = el.value.trim();
+    // On edit, send blanks too so cleared fields get removed server-side.
+    if (v !== "" || editing) fields[k] = v;
+  });
+  // Universal attributes live inside `fields` too (matches the data model).
+  const price = $("#f_price").value.trim(), want = $("#f_want").value.trim();
+  if (price !== "" || editing) fields["Price"] = price;
+  if (want !== "" || editing) fields["How Badly Do I Want It?"] = want;
   const payload = {
     category: $("#f_category").value,
-    Brand: $("#f_brand").value, Name: $("#f_name").value,
-    Color: $("#f_color").value, Size: $("#f_size").value,
-    Price: $("#f_price").value || null,
-    "How Badly Do I Want It?": $("#f_want").value || null,
+    fields: fields,
     url: $("#f_url").value || null,
     image_url: $("#f_imgurl").value || null,
   };
   const file = $("#f_imgfile").files[0];
   if (file) payload.image_data = await fileToDataUrl(file);
-  const editing = editKey != null;
   if (editing) payload.key = editKey;
   $("#addmsg").textContent = editing ? "Saving changes + refreshing…" : "Saving + fetching photo/price…";
   const r = await fetch(editing ? "/api/edit" : "/api/add",
@@ -449,6 +526,7 @@ $("#saveAdd").onclick = async () => {
 // --- load ---
 async function load() {
   DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
+  try { SCHEMAS = await fetch("schemas.json?_=" + Date.now()).then(r => r.json()); } catch(e) {}
   try { SUGG = await fetch("suggestions.json?_=" + Date.now()).then(r => r.json()); } catch(e) {}
   try { llmOn = (await fetch("/api/status").then(r => r.json())).llm; } catch(e) { llmOn = false; }
   const live = DATA.items.filter(i => i.live_price != null).length;

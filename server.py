@@ -135,12 +135,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def _add_item(self, body):
+        # Accept an arbitrary descriptive `fields` dict (category-specific
+        # attributes, plus universal "Price" / "How Badly Do I Want It?").
         fields = {}
-        for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
-                  "How Badly Do I Want It?"):
-            v = body.get(k)
-            if v not in (None, ""):
-                fields[k] = v
+        incoming = body.get("fields")
+        if isinstance(incoming, dict):
+            for k, v in incoming.items():
+                if v is not None and str(v).strip() != "":
+                    fields[k] = v
         image_path = None
         if body.get("image_data"):          # uploaded file (base64 data URL)
             image_path = save_image(body["image_data"])
@@ -181,11 +183,10 @@ class Handler(BaseHTTPRequestHandler):
 
         ov = overrides.get(key, {"fields": {}})
         ov.setdefault("fields", {})
-        for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
-                  "How Badly Do I Want It?"):
-            if k in body:                      # present (even if cleared) -> apply
-                v = body.get(k)
-                if v in (None, ""):
+        incoming = body.get("fields")
+        if isinstance(incoming, dict):
+            for k, v in incoming.items():      # present (even if cleared) -> apply
+                if v is None or str(v).strip() == "":
                     ov["fields"].pop(k, None)  # clearing a field removes the override
                 else:
                     ov["fields"][k] = v

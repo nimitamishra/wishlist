@@ -1,0 +1,60 @@
+{
+  "Clothing": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Size", "label": "Size", "type": "text" },
+    { "key": "Color", "label": "Color", "type": "text" },
+    { "key": "Material", "label": "Material", "type": "text" }
+  ],
+  "shoes": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Size", "label": "Size", "type": "text" },
+    { "key": "Color", "label": "Color", "type": "text" }
+  ],
+  "makeup + skincare": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Shade", "label": "Shade", "type": "text" },
+    { "key": "Where to Buy", "label": "Where to Buy", "type": "text" }
+  ],
+  "perfumes": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Eau De", "label": "Eau De", "type": "select", "options": ["Parfum", "Eau de Parfum", "Eau de Toilette", "Cologne"] },
+    { "key": "Size (mL)", "label": "Size (mL)", "type": "number" },
+    { "key": "Notes", "label": "Notes", "type": "text" }
+  ],
+  "jewelry": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Material", "label": "Material", "type": "select", "options": ["Gold", "Silver", "Rose Gold", "Platinum", "Other"] },
+    { "key": "Color", "label": "Color", "type": "text" }
+  ],
+  "miscaccessories": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Type", "label": "Type", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Size", "label": "Size", "type": "text" },
+    { "key": "Color", "label": "Color", "type": "text" }
+  ],
+  "cars": [
+    { "key": "Make", "label": "Make", "type": "text" },
+    { "key": "Model", "label": "Model", "type": "text" },
+    { "key": "Year", "label": "Year", "type": "number" },
+    { "key": "Trim", "label": "Trim", "type": "text" },
+    { "key": "Body Style", "label": "Body Style", "type": "select", "options": ["Sedan", "SUV", "Coupe", "Truck", "Hatchback", "Convertible", "Other"] },
+    { "key": "Color", "label": "Color", "type": "text" },
+    { "key": "Mileage", "label": "Mileage", "type": "number" },
+    { "key": "Engine", "label": "Engine", "type": "text" },
+    { "key": "Transmission", "label": "Transmission", "type": "select", "options": ["Automatic", "Manual"] },
+    { "key": "Drivetrain", "label": "Drivetrain", "type": "select", "options": ["FWD", "RWD", "AWD", "4WD"] }
+  ],
+  "default": [
+    { "key": "Brand", "label": "Brand", "type": "text" },
+    { "key": "Name", "label": "Name", "type": "text" },
+    { "key": "Color", "label": "Color", "type": "text" },
+    { "key": "Size", "label": "Size", "type": "text" },
+    { "key": "Notes", "label": "Notes", "type": "text" }
+  ]
+}

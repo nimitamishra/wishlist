@@ -20,6 +20,11 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
 - **Add & edit items in the UI** — add new items, or fill in/fix existing rows
   (e.g. ones missing a name or link). Edits are stored as an overlay and never
   touch your original spreadsheet; adding a link makes that item start fetching.
+- **Category-specific attributes** — the add/edit form shows descriptive fields
+  tailored to the category (cars get Make/Model/Year/Mileage/…; clothing gets
+  Brand/Name/Size/Color/Material), driven by `schemas.json`. Edit that file to
+  customize the attributes per category; price, want-level, link and image are
+  universal and always shown.
 - **Suggestions** — curated by default; live "you might also like" with Claude.
 - **Find cheaper** — best-effort web search per item (smarter with Claude).
 - Graceful degradation: blocked/link-less items still show with your data.
@@ -59,6 +64,8 @@ Schedule a daily refresh so price history builds on its own:
 - `server.py` — serves the page and a small JSON API (`/api/add`, `/api/suggest`,
   `/api/cheaper`, `/api/fx`).
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
+- `schemas.json` — per-category descriptive attribute definitions for the
+  add/edit form (with a `default` fallback); edit to customize per category.
 - `index.html` — the single-file UI.
 
 ## Good to know
