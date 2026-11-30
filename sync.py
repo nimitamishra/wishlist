@@ -56,8 +56,8 @@ def _git_bin():
     raise RuntimeError("couldn't find a working git")
 
 
-def git(*args, cwd=DATA_REPO, check=True, text=True):
-    r = subprocess.run([_git_bin(), *args], cwd=cwd, capture_output=True, text=text)
+def git(*args, cwd=None, check=True, text=True):
+    r = subprocess.run([_git_bin(), *args], cwd=cwd or DATA_REPO, capture_output=True, text=text)
     if check and r.returncode != 0:
         err = r.stderr if text else r.stderr.decode(errors="replace")
         raise RuntimeError(f"git {' '.join(args)} failed: {err.strip()}")
