@@ -56,6 +56,18 @@ export ANTHROPIC_API_KEY=sk-ant-...
 ```
 Without a key these degrade to curated suggestions + a Google Shopping search.
 
+## Share it (GitHub Pages)
+Click **Publish ↗** in the app, or run:
+```bash
+python3 publish.py
+```
+This builds a **read-only** copy (no add/edit/delete, items marked "Got it?"
+left out) and force-pushes it to the `gh-pages` branch, then turns on GitHub
+Pages if needed. It lives at `https://<you>.github.io/<repo>/`. Personal data
+only goes to `gh-pages`, never `main`, but the site is public to anyone with
+the link. Re-publish after adding items. `python3 publish.py --dry-run`
+builds `.site/` locally without pushing.
+
 ## Keeping prices fresh
 ```bash
 python3 build.py            # incremental (skips items checked in ~20h)
@@ -72,6 +84,7 @@ Schedule a daily refresh so price history builds on its own:
   photo/price/currency, fetches FX, writes `data.json` + price history in `cache.json`.
 - `server.py` — serves the page and a small JSON API (`/api/add`, `/api/edit`,
   `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`, `/api/fx`).
+- `publish.py` — builds the read-only site and pushes it to `gh-pages`.
 - `scrape.py` — reads a product link into wishlist fields; `add.py` — bulk add from links.
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
 - `index.html` — the single-file UI.

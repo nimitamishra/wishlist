@@ -8,6 +8,7 @@ Serves the static page plus a small JSON API:
   POST /api/delete   hide an item (stored as an override; sheet is untouched)
   POST /api/parse    read a product link -> brand/name/color/price/photo
   POST /api/add-links  add many links at once (each parsed + auto-categorized)
+  POST /api/publish  push the read-only copy to GitHub Pages
   POST /api/suggest  Claude-powered "you might also like"  (optional)
   POST /api/cheaper  Claude-powered "cheaper elsewhere"    (optional)
   GET  /api/fx       live exchange rates
@@ -31,6 +32,7 @@ import build
 import llm
 import scrape
 import add as adder
+import publish as publisher
 
 HERE = Path(__file__).resolve().parent
 IMAGES_DIR = HERE / "images"
@@ -167,6 +169,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "results": res})
             except Exception as e:
                 self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+        elif path == "/api/publish":
+            try:
+                self._json(publisher.publish(log=lambda *a: None))
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)}, 500)
         elif path == "/api/suggest":
             data = load_data()
             self._json(llm.suggest(data.get("items", []), body.get("category")))
