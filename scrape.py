@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 from urllib.parse import urlparse, parse_qs, unquote
 
+import build
 from build import fetch_html, _meta, _jsonld_blocks, _currency_from, SSL_CTX, UA, REQUEST_TIMEOUT
 
 # Retailers that sell many brands: their domain is NOT the item's brand.
@@ -71,7 +72,8 @@ CATEGORY_HINTS = [
                   "pant", "jean", "short", "shirt", "sweater", "hoodie", "tee",
                   "playsuit", "romper", "cardigan", "vest", "legging", "bodysuit",
                   "crewneck", "henley", "long sleeve", "bustier", "corset", "sweatpant",
-                  "jogger", "knit", "cashmere", "turtleneck", "tank", "camisole", "trench"]),
+                  "jogger", "knit", "cashmere", "turtleneck", "tank", "camisole", "trench",
+                  "blouse", "skort", "sweatshirt", "pullover", "jumpsuit", "coat"]),
 ]
 
 
@@ -592,6 +594,9 @@ def parse_product(url):
         if v.get("price") is not None:
             v["price"] = round(v["price"], 2)
     result["variants"] = merge_variants(variants, current=cur_color)
+
+    if not result.get("image"):
+        result["image"] = build.known_image(url)
 
     # Fill anything still missing from the URL guess.
     for k in ("brand", "name", "color"):

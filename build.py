@@ -33,7 +33,7 @@ from pathlib import Path
 
 import openpyxl
 
-from sizes import learn_sizes
+from sizes import learn_sizes, apply_my_sizes
 
 try:
     import certifi
@@ -50,6 +50,7 @@ CACHE_FILE = HERE / "cache.json"
 DATA_FILE = HERE / "data.json"
 USER_ITEMS_FILE = HERE / "user_items.json"  # items added through the web UI
 OVERRIDES_FILE = HERE / "overrides.json"    # in-UI edits, keyed by stable row key
+MY_SIZES_FILE = HERE / "my_sizes.json"      # your size corrections, win over learned ones
 FX_URL = "https://open.er-api.com/v6/latest/USD"  # free, no API key
 
 # Re-fetch a cached URL only if it's older than this many hours (incremental mode).
@@ -160,6 +161,7 @@ def read_items():
                     "url": url,
                     "user_image": user_image,
                     "colors": colors or [],
+                    "link_manual": (ov or {}).get("link_status"),
                 }
             )
 
@@ -193,6 +195,7 @@ def read_items():
                 "user_added": True,
                 "user_image": image,
                 "colors": colors,
+                "link_manual": (ov or {}).get("link_status"),
             }
         )
     return items
@@ -227,6 +230,22 @@ def fetch_fx():
 # --------------------------------------------------------------------------- #
 # Page fetching + extraction
 # --------------------------------------------------------------------------- #
+LAST_FINAL_URL = {}   # url -> where it ended up after redirects (set by fetch_html)
+
+
+def redirected_away(orig, final):
+    """True if the link redirected to a different page (home/category), which
+    is how many stores handle discontinued products."""
+    from urllib.parse import urlparse
+    if not final:
+        return False
+    po, pf = urlparse(orig).path.rstrip("/").lower(), urlparse(final).path.rstrip("/").lower()
+    if po == pf:
+        return False
+    last = po.split("/")[-1]
+    return not (last and last in pf)
+
+
 def fetch_html(url):
     req = urllib.request.Request(
         url,
@@ -238,6 +257,7 @@ def fetch_html(url):
         },
     )
     with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT, context=SSL_CTX) as resp:
+        LAST_FINAL_URL[url] = resp.geturl()
         raw = resp.read()
         if resp.headers.get("Content-Encoding") == "gzip":
             raw = gzip.decompress(raw)
@@ -367,6 +387,52 @@ def extract(content, base_url):
     return image, price_val, (currency or "USD")
 
 
+def known_image(url):
+    """Photo URL we can build from the link alone, for stores that block page
+    reads but serve their product images publicly (loaded by the viewer's
+    browser, not fetched here)."""
+    if not url:
+        return None
+    from urllib.parse import urlparse, parse_qs
+    p = urlparse(url)
+    host = p.netloc.lower()
+    q = parse_qs(p.query)
+    if "sephora.com" in host and q.get("skuId"):
+        return f"https://www.sephora.com/productimages/sku/s{q['skuId'][0]}-main-zoom.jpg"
+    return None
+
+
+def looks_like_product(page):
+    """Does this HTML look like a product page (vs. a home/category page we
+    were redirected to because the product is gone)?"""
+    if re.search(r'"@type"\s*:\s*"(Product|ProductGroup)"', page):
+        return True
+    og_type = (_meta(page, "og:type") or "").lower()
+    if og_type.startswith("product"):
+        return True
+    if _meta(page, "og:price:amount", "product:price:amount"):
+        return True
+    return False
+
+
+def shopify_gone(url):
+    """For Shopify /products/<handle> links: True if the product no longer
+    exists (its .js endpoint 404s), None if not Shopify / can't tell."""
+    from urllib.parse import urlparse
+    p = urlparse(url)
+    if "/products/" not in p.path:
+        return None
+    api = f"{p.scheme}://{p.netloc}{p.path.rstrip('/')}.js"
+    try:
+        req = urllib.request.Request(api, headers={"User-Agent": UA})
+        urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT, context=SSL_CTX).close()
+        return False
+    except urllib.error.HTTPError as e:
+        return True if e.code == 404 else None
+    except Exception:
+        return None
+
+
 # --------------------------------------------------------------------------- #
 # Cache + orchestration
 # --------------------------------------------------------------------------- #
@@ -417,9 +483,21 @@ def main(fetch=True, only_urls=None):
             continue  # fresh enough; skip network
 
         print(f"  fetching: {url[:80]}")
+        # link_status: "ok" (opens the product), "gone" (404/410 or redirected
+        # away from the product), "blocked" (store refuses automated checks).
         try:
             page = fetch_html(url)
             image, price, currency = extract(page, url)
+            # Gone = Shopify says the product doesn't exist, or the store
+            # redirected us away from the product. A page that merely looks
+            # empty (JavaScript-built, e.g. Stradivarius) is not proof.
+            gone = shopify_gone(url)
+            if gone is True or (gone is None and redirected_away(url, LAST_FINAL_URL.get(url))):
+                entry["link_status"] = "gone"
+            elif gone is False or looks_like_product(page) or price is not None:
+                entry["link_status"] = "ok"
+            else:
+                entry["link_status"] = "unverified"
             entry["image"] = image or entry.get("image")
             entry["currency"] = currency
             entry["error"] = None
@@ -431,8 +509,10 @@ def main(fetch=True, only_urls=None):
                 entry["price"] = price
         except urllib.error.HTTPError as e:
             entry["error"] = f"HTTP {e.code}"
+            entry["link_status"] = "gone" if e.code in (404, 410) else "blocked"
         except Exception as e:
             entry["error"] = type(e).__name__
+            entry["link_status"] = "blocked"
         entry["checked"] = datetime.datetime.now().isoformat(timespec="seconds")
         cache[url] = entry
         fetched += 1
@@ -445,7 +525,9 @@ def main(fetch=True, only_urls=None):
         rec = dict(it)
         c = cache.get(it["url"]) if it["url"] else None
         # A UI-added image takes priority; otherwise use the scraped one.
-        rec["image"] = it.get("user_image") or (c.get("image") if c else None)
+        rec["image"] = it.get("user_image") or (c.get("image") if c else None) or known_image(it["url"])
+        manual = it.get("link_manual")
+        rec["link_status"] = manual or ((c.get("link_status") if c else None) if it["url"] else None)
         rec["live_price"] = c.get("price") if c else None
         rec["currency"] = (c.get("currency") if c else None) or "USD"
         rec["history"] = c.get("history", []) if c else []
@@ -461,7 +543,7 @@ def main(fetch=True, only_urls=None):
         "categories": sorted({it["category"] for it in items} | set(sheet_categories())),
         "fx": fx,
         # Your usual sizes per category, learned from the items (sizes.py).
-        "sizes": learn_sizes(out),
+        "sizes": apply_my_sizes(learn_sizes(out), _load_json(MY_SIZES_FILE, {})),
     }
     DATA_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
     print(f"Fetched/updated {fetched} pages. Wrote {DATA_FILE.name} "
