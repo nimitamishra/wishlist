@@ -3,179 +3,241 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>My Wishlist</title>
+<title>Wishlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #faf7f5; --card: #fff; --ink: #2b2b2f; --muted: #8a8690;
-    --line: #ece7e3; --accent: #c8728a; --accent-soft: #f7e7ec;
-    --good: #3a9d6e; --warn: #c8902f; --radius: 16px;
-    --shadow: 0 1px 3px rgba(40,30,35,.06), 0 8px 24px rgba(40,30,35,.05);
+    --paper: #f7f3ee; --card: #fffdfa; --ink: #221d1a; --muted: #8c8279; --faint: #b9afa5;
+    --line: #e6ddd3; --blush: #efe2dc; --accent: #8c2f39; --accent-soft: #f3e6e4;
+    --warn: #a5672a; --good: #4f7a5a;
+    --serif: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+    --wrap: 1240px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 28px 24px 8px; max-width: 1280px; margin: 0 auto; }
-  h1 { margin: 0 0 2px; font-size: 30px; letter-spacing: -.5px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  button { font: inherit; color: inherit; }
+
+  /* header */
+  header { max-width: var(--wrap); margin: 0 auto; padding: 48px 28px 18px; text-align: center; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: italic 400 64px/1 var(--serif); margin: 10px 0 12px; letter-spacing: -.01em; }
+  h1 .heart { font-style: normal; color: var(--accent); font-size: .42em; vertical-align: .9em; margin-left: .08em; }
   .sub { color: var(--muted); font-size: 13px; }
-  .controls { position: sticky; top: 0; z-index: 20; background: var(--bg);
-    padding: 14px 24px; max-width: 1280px; margin: 0 auto;
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-    border-bottom: 1px solid var(--line); }
-  input[type=search], select, input[type=text], input[type=number] {
-    font: inherit; padding: 9px 12px; border: 1px solid var(--line);
-    border-radius: 10px; background: #fff; color: var(--ink); outline: none; }
-  input[type=search] { min-width: 200px; flex: 1; }
-  input:focus, select:focus { border-color: var(--accent); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 24px 0;
-    max-width: 1280px; margin: 0 auto; }
-  .tab { border: 1px solid var(--line); background: #fff; color: var(--ink);
-    padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; white-space: nowrap; }
-  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .tab .count { opacity: .6; margin-left: 4px; }
-  label.check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
-  .btn-add { margin-left: auto; background: var(--accent); color: #fff; border: none;
-    padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
-  .cattotal { max-width: 1280px; margin: 10px auto 0; padding: 0 24px; font-size: 13px; color: var(--muted); }
-  .cattotal b { color: var(--ink); }
-  .grid { max-width: 1280px; margin: 8px auto 110px; padding: 16px 24px;
-    display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .card { background: var(--card); border-radius: var(--radius); overflow: hidden;
-    box-shadow: var(--shadow); display: flex; flex-direction: column;
-    border: 1px solid var(--line); transition: transform .12s, box-shadow .12s; position: relative; }
-  .card:hover { transform: translateY(-3px);
-    box-shadow: 0 4px 10px rgba(40,30,35,.08), 0 16px 36px rgba(40,30,35,.10); }
-  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
-  .card.got .thumb img { filter: grayscale(.7); }
-  .pick { position: absolute; top: 10px; right: 10px; z-index: 3; width: 22px; height: 22px; cursor: pointer; }
-  .thumb { aspect-ratio: 1/1; background: var(--accent-soft); position: relative;
-    display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .thumb .noimg { color: var(--accent); font-size: 34px; opacity: .5; }
-  .badge { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.92);
-    border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; color: var(--muted); }
-  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .brand { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
-  .name { font-weight: 600; font-size: 14px; line-height: 1.3; }
+
+  /* category tabs */
+  .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px;
+    max-width: var(--wrap); margin: 0 auto; padding: 14px 28px 0; }
+  .tab { border: 0; background: none; padding: 6px 0; cursor: pointer; white-space: nowrap;
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab .count { font-size: 10px; letter-spacing: 0; margin-left: 5px; color: var(--faint); }
+
+  /* controls */
+  .controls { position: sticky; top: 0; z-index: 20; background: rgba(247,243,238,.94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    max-width: var(--wrap); margin: 14px auto 0; padding: 12px 28px;
+    display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  input[type=search], select, input[type=text], input[type=number], textarea {
+    font: inherit; font-size: 13px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; outline: none;
+    transition: border-color .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+  .controls input[type=search] { flex: 1; min-width: 180px; background: transparent; border: 0;
+    border-radius: 0; padding: 6px 0; font-size: 14px; }
+  .controls input[type=search]::placeholder { color: var(--faint); }
+  .controls select { background: transparent; border: 0; padding: 6px 2px; color: var(--muted); cursor: pointer; }
+  label.check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  label.check input { accent-color: var(--ink); }
+  .btn-add, .btn-pub { border-radius: 999px; padding: 8px 16px; font-size: 12px; letter-spacing: .04em; cursor: pointer; }
+  .btn-add { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+  .btn-pub { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn-add:hover { background: var(--accent); border-color: var(--accent); }
+  .btn-pub:hover { background: var(--ink); color: var(--paper); }
+  .pubmsg { font-size: 12px; color: var(--muted); max-width: var(--wrap); margin: 8px auto 0; padding: 0 28px; }
+  .pubmsg a { color: var(--accent); }
+  .cattotal { max-width: var(--wrap); margin: 16px auto 0; padding: 0 28px; font-size: 12px; color: var(--muted); }
+  .cattotal b { color: var(--ink); font-weight: 600; }
+
+  /* grid + cards */
+  .grid { max-width: var(--wrap); margin: 0 auto 120px; padding: 18px 28px;
+    display: grid; gap: 40px 24px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .card { position: relative; display: flex; flex-direction: column; }
+  .thumb { aspect-ratio: 4/5; background: var(--blush); position: relative; overflow: hidden;
+    border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease, opacity .2s; }
+  .card:hover .thumb img { transform: scale(1.03); }
+  .noimg { font: italic 22px/1.2 var(--serif); color: var(--accent); opacity: .55; text-align: center; padding: 0 16px; }
+  .card.got .thumb img, .card.got .noimg { opacity: .4; }
+  .stamp { position: absolute; left: 10px; bottom: 10px; background: var(--card); color: var(--ink);
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 2px; }
+  .badge { position: absolute; top: 10px; left: 10px; background: rgba(255,253,250,.9); color: var(--muted);
+    font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; padding: 3px 7px; border-radius: 2px; }
+  .pick { position: absolute; top: 10px; right: 10px; z-index: 3; width: 20px; height: 20px; margin: 0;
+    appearance: none; -webkit-appearance: none; border-radius: 50%; cursor: pointer;
+    background: rgba(255,253,250,.85); border: 1px solid var(--line); opacity: 0; transition: opacity .15s; }
+  .card:hover .pick, .pick:checked { opacity: 1; }
+  .pick:checked { background: var(--ink); border-color: var(--ink); }
+  .pick:checked::after { content: ""; display: block; width: 6px; height: 10px; margin: 3px 0 0 6px;
+    border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .card.sel .thumb { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+  .body { padding: 12px 2px 0; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .brand { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .name { font: 400 19px/1.15 var(--serif); }
   .meta { font-size: 12px; color: var(--muted); }
-  .pricerow { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
-  .price { font-size: 17px; font-weight: 700; }
-  .price.live { color: var(--good); }
-  .native { font-size: 11px; color: var(--muted); }
-  .price-note { font-size: 11px; color: var(--muted); }
-  .stars { color: var(--accent); font-size: 13px; letter-spacing: 1px; }
-  .spark { height: 22px; margin: 2px 0; }
-  .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-  .btn { flex: 1; text-align: center; text-decoration: none; font-size: 12px; font-weight: 600;
-    padding: 8px 6px; border-radius: 9px; border: 1px solid var(--line);
-    color: var(--ink); background: #fff; cursor: pointer; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn:hover { filter: brightness(.97); }
+  .pricerow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .price { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .price.live::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--good); margin-left: 6px; vertical-align: middle; }
+  .native, .price-note, .qty { font-size: 11px; color: var(--muted); }
+  .hearts { color: var(--accent); font-size: 11px; letter-spacing: 2px; }
+  .spark { height: 18px; margin: 2px 0; opacity: .7; }
   .err { font-size: 11px; color: var(--warn); }
-  .empty { text-align: center; color: var(--muted); padding: 60px; grid-column: 1/-1; }
+  .actions { display: flex; gap: 14px; margin-top: auto; padding-top: 8px; align-items: center; }
+  .shop { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink);
+    text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+  .shop:hover { color: var(--accent); border-color: var(--accent); }
+  .tlink { background: none; border: 0; padding: 0; cursor: pointer; font-size: 11.5px; color: var(--muted);
+    text-decoration: none; }
+  .tlink:hover { color: var(--ink); }
+  .tlink.on { color: var(--accent); }
+  .tlink.del:hover { color: var(--accent); }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; padding: 0; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--line); background: var(--blush); font-size: 8px; color: var(--muted);
+    box-shadow: 0 0 0 2px var(--paper); }
+  .sw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+  .empty { text-align: center; color: var(--muted); padding: 80px 0; grid-column: 1/-1;
+    font: italic 22px var(--serif); }
+
+  /* generic buttons (modal, selection bar) */
+  .btn { flex: 1; text-align: center; text-decoration: none; font-size: 12px; letter-spacing: .03em;
+    padding: 10px 12px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--ink); background: var(--card); cursor: pointer; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
   /* selection bar */
-  .selbar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-    border-top: 1px solid var(--line); box-shadow: 0 -4px 20px rgba(40,30,35,.08);
-    padding: 12px 24px; display: none; align-items: center; gap: 16px; z-index: 30; }
+  .selbar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); border-radius: 999px; padding: 10px 10px 10px 22px;
+    display: none; align-items: center; gap: 14px; z-index: 30; box-shadow: 0 10px 30px rgba(34,29,26,.25); }
   .selbar.show { display: flex; }
-  .selbar .tot { font-size: 18px; font-weight: 700; }
-  .selbar .lbl { color: var(--muted); font-size: 13px; }
-  .selbar button { margin-left: auto; }
+  .selbar .tot { font: italic 22px var(--serif); }
+  .selbar .lbl { font-size: 12px; opacity: .7; }
+  .selbar .btn { flex: 0 0 auto; background: transparent; color: var(--paper); border-color: rgba(247,243,238,.35); padding: 7px 14px; }
+
   /* suggestions */
-  .suggest { max-width: 1280px; margin: 0 auto 40px; padding: 0 24px; }
-  .suggest h2 { font-size: 18px; margin: 8px 0; display: flex; align-items: center; gap: 10px; }
-  .suggest .regen { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
-    border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .scards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .scard { background: #fff; border: 1px dashed var(--accent); border-radius: 12px; padding: 12px 14px; }
-  .scard .sb { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
-  .scard .sn { font-weight: 600; margin: 2px 0 4px; }
-  .scard .sw { font-size: 12px; color: var(--muted); }
-  .scard a { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; }
+  .suggest { max-width: var(--wrap); margin: 0 auto 50px; padding: 30px 28px 0; border-top: 1px solid var(--line); }
+  .suggest h2 { font: italic 400 30px var(--serif); margin: 0 0 18px; display: flex; align-items: baseline; gap: 14px; }
+  .suggest .regen { font: 11px var(--sans); letter-spacing: .04em; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); }
+  .scards { display: grid; gap: 18px 24px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .scard { border-top: 1px solid var(--ink); padding-top: 10px; }
+  .scard .sb { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .scard .sn { font: 18px/1.2 var(--serif); margin: 2px 0 4px; }
+  .scard .sw { font-size: 12px; color: var(--muted); width: auto; height: auto; border: 0; border-radius: 0;
+    background: none; box-shadow: none; overflow: visible; cursor: default; }
+  .scard a { display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
+
   /* modal */
-  .overlay { position: fixed; inset: 0; background: rgba(40,30,35,.45); display: none;
+  .overlay { position: fixed; inset: 0; background: rgba(34,29,26,.4); display: none;
     align-items: center; justify-content: center; z-index: 50; padding: 20px; }
   .overlay.show { display: flex; }
-  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 460px; padding: 22px;
-    max-height: 90vh; overflow: auto; }
-  .modal h3 { margin: 0 0 14px; }
-  .modal label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-  .modal input, .modal select { width: 100%; }
-  .modal .row { display: flex; gap: 10px; }
-  .modal .row > div { flex: 1; }
-  .modal .foot { display: flex; gap: 10px; margin-top: 18px; }
-  .modal textarea { width: 100%; font: inherit; font-size: 13px; padding: 9px 12px;
-    border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+  .modal { background: var(--card); border-radius: 10px; width: 100%; max-width: 480px; padding: 26px 26px 22px;
+    max-height: 90vh; overflow: auto; box-shadow: 0 20px 60px rgba(34,29,26,.25); }
+  .modal h3 { font: italic 400 30px var(--serif); margin: 0 0 14px; }
+  .modal label { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin: 14px 0 5px; }
+  .modal input, .modal select, .modal textarea { width: 100%; }
+  .modal .row { display: flex; gap: 12px; }
+  .modal .row > div { flex: 1; min-width: 0; }
+  .modal .foot { display: flex; gap: 10px; margin-top: 22px; }
+  .modal textarea { resize: vertical; }
   .linkrow { display: flex; gap: 8px; }
   .linkrow input { flex: 1; }
-  .parsemsg { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 0; }
+  .linkrow .btn { flex: 0 0 auto; padding: 8px 16px; }
+  .parsemsg { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .parsemsg.warn { color: var(--warn); }
   .parsemsg.good { color: var(--good); }
-  .modelink { display: inline-block; font-size: 12px; color: var(--accent); margin-top: 6px; text-decoration: none; }
-  .preview { margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--accent-soft);
-    max-height: 220px; display: flex; justify-content: center; }
-  .preview img { max-height: 220px; max-width: 100%; object-fit: contain; }
-  .imgopts { margin-top: 10px; font-size: 13px; }
+  .modelink { display: inline-block; font-size: 12px; color: var(--accent); margin-top: 8px; text-decoration: none; }
+  .modelink:hover { text-decoration: underline; }
+  .preview { margin-top: 14px; border-radius: 6px; overflow: hidden; background: var(--blush);
+    max-height: 240px; display: flex; justify-content: center; }
+  .preview img { max-height: 240px; max-width: 100%; object-fit: contain; }
+  .imgopts { margin-top: 14px; font-size: 13px; }
   .imgopts summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-  .bulkres { font-size: 12px; margin-top: 10px; display: grid; gap: 4px; }
+  .bulkres { font-size: 12px; margin-top: 12px; display: grid; gap: 4px; }
   .bulkres .bad { color: var(--warn); }
-  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0;
-    overflow: hidden; cursor: pointer; background: var(--accent-soft); font-size: 9px; color: var(--muted); }
-  .sw img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .sw.on { border-color: var(--accent); }
-  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 6px; }
-  .chip { border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; cursor: pointer;
-    font: inherit; font-size: 11px; text-align: center; position: relative; }
-  .chip .ci { aspect-ratio: 1/1; border-radius: 6px; overflow: hidden; background: var(--accent-soft);
-    display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 4px; }
+  .chip { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 4px; cursor: pointer;
+    font-size: 11px; text-align: center; position: relative; }
+  .chip .ci { aspect-ratio: 4/5; border-radius: 3px; overflow: hidden; background: var(--blush);
+    display: flex; align-items: center; justify-content: center; color: var(--faint); font: italic 14px var(--serif); }
   .chip .ci img { width: 100%; height: 100%; object-fit: cover; }
-  .chip .cn { margin-top: 3px; line-height: 1.2; }
+  .chip .cn { margin-top: 4px; line-height: 1.2; }
   .chip .so { font-size: 10px; color: var(--warn); }
-  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
-  .chip.on::after { content: "✓"; position: absolute; top: 6px; right: 8px; background: var(--accent); color: #fff;
-    border-radius: 50%; width: 18px; height: 18px; font-size: 11px; line-height: 18px; }
-  .chip .rm { position: absolute; top: 2px; left: 4px; color: var(--muted); font-size: 12px; }
-  .addcolor { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
-  .addcolor input[type=text] { flex: 1; min-width: 0; font-size: 13px; padding: 7px 10px; }
-  .addcolor .btn { flex: 0 0 auto; padding: 7px 10px; }
-  .qty { font-size: 11px; color: var(--muted); }
-  @media (max-width: 600px) {
-    header { padding: 20px 14px 4px; } h1 { font-size: 24px; }
-    .tabs, .controls, .cattotal { padding-left: 14px; padding-right: 14px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 14px; }
-    .body { padding: 10px 10px 12px; }
-    .name { font-size: 13px; } .price { font-size: 15px; }
-    .actions { flex-wrap: wrap; }
-    .sw { width: 26px; height: 26px; }
-    .modal .row { flex-direction: column; gap: 0; }
-  }
+  .chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .chip.on::after { content: ""; position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23f7f3ee' stroke-width='1.6'/%3E%3C/svg%3E") center/16px no-repeat; }
+  .chip .rm { position: absolute; top: 6px; left: 8px; z-index: 1; background: var(--card); border-radius: 50%;
+    width: 16px; height: 16px; line-height: 16px; color: var(--muted); font-size: 10px; }
+  .addcolor { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+  .addcolor input[type=text] { flex: 1; min-width: 0; }
+  .addcolor .btn { flex: 0 0 auto; padding: 8px 12px; margin: 0; font-size: 12px; letter-spacing: .03em;
+    text-transform: none; color: var(--ink); }
+
+  footer { text-align: center; color: var(--faint); font-size: 11px; letter-spacing: .1em; padding: 10px 0 40px; }
   body.ro .owner-only { display: none !important; }
-  .btn-pub { background: #fff; color: var(--accent); border: 1px solid var(--accent);
-    padding: 9px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
-  .pubmsg { font-size: 12px; color: var(--muted); max-width: 1280px; margin: 6px auto 0; padding: 0 24px; }
-  .pubmsg a { color: var(--accent); }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px; }
+
+  @media (max-width: 600px) {
+    header { padding: 34px 16px 10px; }
+    h1 { font-size: 48px; }
+    .tabs { gap: 2px 16px; padding: 10px 16px 0; }
+    .controls { padding: 8px 16px; gap: 8px 14px; }
+    .cattotal, .pubmsg { padding: 0 16px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; padding: 14px 16px; }
+    .name { font-size: 16px; }
+    .pick { opacity: 1; }
+    .actions { gap: 10px; flex-wrap: wrap; }
+    .suggest { padding: 24px 16px 0; }
+    .modal { padding: 22px 18px 18px; }
+    .modal .row { flex-direction: column; gap: 0; }
+    .selbar { left: 12px; right: 12px; transform: none; bottom: 12px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>My Wishlist ✨</h1>
+  <div class="eyebrow">things i'd love</div>
+  <h1>wishlist<span class="heart">♥</span></h1>
   <div class="sub" id="summary">Loading…</div>
 </header>
 
 <div class="tabs" id="tabs"></div>
 
 <div class="controls">
-  <input type="search" id="search" placeholder="Search name, brand, color…" />
+  <input type="search" id="search" placeholder="Search…" />
   <select id="sort">
-    <option value="want">Sort: Want most</option>
+    <option value="want">Most wanted</option>
     <option value="price-asc">Price: low → high</option>
     <option value="price-desc">Price: high → low</option>
     <option value="name">Name A–Z</option>
   </select>
-  <label class="check owner-only"><input type="checkbox" id="hideGot" /> Hide owned</label>
+  <label class="check owner-only"><input type="checkbox" id="hideGot" /> Hide bought</label>
   <label class="check owner-only"><input type="checkbox" id="onlyLive" /> Only live-priced</label>
-  <button class="btn-add owner-only" id="openAdd">＋ Add item</button>
+  <button class="btn-add owner-only" id="openAdd">+ Add item</button>
   <button class="btn-pub owner-only" id="publish" title="Update the shareable read-only site">Publish ↗</button>
 </div>
 <div class="pubmsg owner-only" id="pubmsg"></div>
@@ -185,7 +247,7 @@
 
 <div class="suggest" id="suggestWrap">
   <h2>You might also like
-    <button class="regen owner-only" id="regen">↻ Regenerate with Claude</button>
+    <button class="regen owner-only" id="regen">Refresh with Claude</button>
   </h2>
   <div class="scards" id="scards"></div>
 </div>
@@ -196,7 +258,7 @@
 <div class="selbar" id="selbar">
   <span class="lbl"><b id="selcount">0</b> selected</span>
   <span class="tot" id="seltot">$0</span>
-  <span class="lbl">estimated total (USD)</span>
+  <span class="lbl">total</span>
   <button class="btn" id="clearsel" style="flex:0 0 auto;padding:8px 16px">Clear</button>
 </div>
 
@@ -235,7 +297,7 @@
         <div class="addcolor">
           <input type="text" id="nc_name" placeholder="Add a color by hand…">
           <input type="text" id="nc_img" placeholder="photo URL (optional)">
-          <label class="btn" title="Upload a screenshot for this color">📷<input type="file" id="nc_file" accept="image/*" hidden></label>
+          <label class="btn" title="Upload a screenshot for this color">Upload<input type="file" id="nc_file" accept="image/*" hidden></label>
           <button class="btn" id="nc_add">Add</button>
         </div>
         <a href="#" class="modelink" id="findColors">Find other colors from the link</a>
@@ -327,9 +389,9 @@ function sparkline(history) {
     const y = h - pad - ((p.price - mn) / span) * (h - 2 * pad);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
-  const col = prices[prices.length - 1] <= prices[0] ? "#3a9d6e" : "#c8728a";
+  const col = prices[prices.length - 1] <= prices[0] ? "#4f7a5a" : "#8c2f39";
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%">
-    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
 }
 function searchUrl(item) {
   const q = [field(item, "Brand"), field(item, "Name"), field(item, "Color")].filter(Boolean).join(" ");
@@ -354,37 +416,37 @@ function card(item) {
   if (p) {
     const u = toUSD(p.value, p.cur);
     const n = qtyOf(item);
-    const main = `<span class="price ${p.live ? "live" : ""}">${usd(u)}</span>` +
-      (n > 1 ? `<span class="qty">× ${n} colors = ${usd(u * n)}</span>` : "");
+    const main = `<span class="price ${p.live && !READONLY ? "live" : ""}" ${p.live ? 'title="Live price from the store"' : ""}>${usd(u)}</span>` +
+      (n > 1 ? `<span class="qty">each · ${n} colors</span>` : "");
     const native = p.cur !== "USD" ? `<span class="native">${money(p.value, p.cur)}</span>` : "";
-    const note = p.live ? `<span class="price-note">live</span>`
-                : (item.url && !READONLY ? `<span class="price-note">from sheet</span>` : "");
+    const note = "";
     priceHtml = main + native + note;
-  } else priceHtml = `<span class="price-note">no price yet</span>`;
+  } else priceHtml = READONLY ? "" : `<span class="price-note">no price yet</span>`;
 
-  const stars = want > 0
-    ? `<div class="stars" title="Want ${want}">${"★".repeat(Math.min(want,5))}${"☆".repeat(Math.max(0,5-want))}</div>` : "";
+  const hearts = want > 0 ? `<div class="hearts" title="Want level ${want} of 5">${"♥".repeat(Math.min(Math.round(want), 5))}</div>` : "";
   const mainImg = item.image || (colors.find(c => c.image) || {}).image;
+  const ph = (hidden) => `<div class="noimg"${hidden ? ' style="display:none"' : ""}>${brand || name}</div>`;
   const img = mainImg
-    ? `<img loading="lazy" src="${mainImg}" onerror="this.parentNode.innerHTML='<div class=&quot;noimg&quot;>🛍️</div>'">`
-    : `<div class="noimg">🛍️</div>`;
-  const errHtml = item.fetch_error && !item.image ? `<div class="err">site blocked auto-fetch</div>` : "";
-  const open = item.url ? `<a class="btn primary" href="${item.url}" target="_blank" rel="noopener">Open</a>` : "";
-  const find = `<a class="btn owner-only" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
-  const edit = `<button class="btn gotit ${got ? "on" : ""}" data-id="${item.id}" title="${got ? "Mark as still wanted" : "I bought this"}">${got ? "✓ Got it" : "Got it?"}</button>` +
-    `<button class="btn edit" data-id="${item.id}">Edit</button>` +
-    `<button class="btn del" data-id="${item.id}" title="Delete" style="flex:0 0 44px">🗑</button>`;
+    ? `<img loading="lazy" src="${mainImg}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display=''">${ph(true)}`
+    : ph(false);
+  const errHtml = item.fetch_error && !mainImg ? `<div class="err">store blocks photo fetch</div>` : "";
+  const open = item.url ? `<a class="shop" href="${item.url}" target="_blank" rel="noopener">Shop</a>` : "";
+  const find = `<a class="tlink owner-only" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
+  const edit = `<button class="tlink gotit ${got ? "on" : ""}" data-id="${item.id}" title="${got ? "Mark as still wanted" : "I bought this"}">${got ? "Got it ✓" : "Got it?"}</button>` +
+    `<button class="tlink edit" data-id="${item.id}">Edit</button>` +
+    `<button class="tlink del" data-id="${item.id}">Delete</button>`;
+  const badge = activeCat === "All" && !READONLY ? `<span class="badge">${catLabel(item.category)}</span>` : "";
 
   return `<div class="card ${got ? "got" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
-    <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Select to total">
-    <div class="thumb">${img}<span class="badge">${item.category}</span></div>
+    <div class="thumb">${img}${badge}${got ? `<span class="stamp">Got it</span>` : ""}
+      <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Add to total"></div>
     <div class="body">
       ${brand ? `<div class="brand">${brand}</div>` : ""}
       <div class="name">${name}</div>
       ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
       ${swatches}
       <div class="pricerow">${priceHtml}</div>
-      ${sparkline(item.history)}${stars}${READONLY ? "" : errHtml}
+      ${READONLY ? "" : sparkline(item.history)}${hearts}${READONLY ? "" : errHtml}
       <div class="actions">${open}${find}</div>
       <div class="actions owner-only">${edit}</div>
     </div></div>`;
@@ -411,25 +473,27 @@ function visibleItems() {
 
 function render() {
   const items = visibleItems();
-  $("#grid").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">No items match.</div>`;
+  $("#grid").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">nothing here yet</div>`;
   // category total (cost to own everything shown)
   const tot = items.reduce((s, i) => s + (costOf(i) || 0), 0);
   const priced = items.filter(i => usdOf(i) != null).length;
   $("#cattotal").innerHTML =
-    (READONLY ? `Everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> `
-              : `Cost to own everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> `) +
-    `<span style="opacity:.7">(${priced}/${items.length} items priced)</span>`;
-  $("#foot").textContent = `Showing ${items.length} of ${DATA.items.length} items`;
+    (READONLY ? `${items.length} pieces` + (activeCat !== "All" ? ` in ${activeCat}` : "")
+              : `Everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> ` +
+                `<span style="opacity:.7">(${priced}/${items.length} priced)</span>`);
+  $("#foot").textContent = READONLY ? "♥" : `showing ${items.length} of ${DATA.items.length}`;
   renderSuggestions();
   updateSelbar();
 }
 
+// Display name for a category tab (the sheet's tab names stay as-is).
+function catLabel(c) { return c.replace(/^misc\s*/i, "") || c; }
 function buildTabs() {
   const counts = {}; DATA.items.forEach(i => counts[i.category] = (counts[i.category]||0)+1);
   const cats = ["All", ...DATA.categories.filter(c => counts[c])];
   $("#tabs").innerHTML = cats.map(c => {
     const n = c === "All" ? DATA.items.length : (counts[c]||0);
-    return `<button class="tab ${c===activeCat?"active":""}" data-cat="${c}">${c}<span class="count">${n}</span></button>`;
+    return `<button class="tab ${c===activeCat?"active":""}" data-cat="${c}">${catLabel(c)}<span class="count">${n}</span></button>`;
   }).join("");
   $("#tabs").querySelectorAll(".tab").forEach(t =>
     t.onclick = () => { activeCat = t.dataset.cat; buildTabs(); render(); });
@@ -611,9 +675,9 @@ document.addEventListener("click", (e) => {
     const card = sw.closest(".card"), img = card.querySelector(".thumb img");
     card.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x === sw));
     if (sw.dataset.img) {
-      if (img) img.src = sw.dataset.img;
-      else card.querySelector(".thumb").insertAdjacentHTML("afterbegin", `<img src="${sw.dataset.img}">`);
-      card.querySelector(".thumb .noimg")?.remove();
+      if (img) { img.src = sw.dataset.img; img.style.display = ""; }
+      else card.querySelector(".thumb").insertAdjacentHTML("afterbegin", `<img src="${sw.dataset.img}" alt="">`);
+      const ph = card.querySelector(".thumb .noimg"); if (ph) ph.style.display = "none";
     }
     return;
   }
@@ -738,9 +802,8 @@ async function load() {
   const fxNote = DATA.fx && DATA.fx.rates ? `· FX live` : "";
   const when = new Date(DATA.published || DATA.generated).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   $("#summary").innerHTML = READONLY
-    ? `${DATA.items.length} things I'd love` +
-      (DATA.items.some(i => (i.colors || []).length > 1) ? ` · tap the color dots to see each color` : "") +
-      ` · updated ${when}`
+    ? `updated ${when}` +
+      (DATA.items.some(i => (i.colors || []).length > 1) ? ` · tap the little dots to see each color` : "")
     : `${DATA.items.length} items · ${withImg} photos · ${live} live-priced ${fxNote} · ` +
       `updated ${new Date(DATA.generated).toLocaleString()}`;
   selected.clear();

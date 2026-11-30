@@ -587,6 +587,12 @@ def parse_product(url):
     result["currency"] = (result.get("currency") or "USD").upper()
     for k in ("brand", "name", "color"):
         result[k] = _tidy(result.get(k))
+    # "Tove Mini Dress - White Polka Dot" -> "Tove Mini Dress" when the suffix is the color
+    n, c = result.get("name"), result.get("color")
+    if n and c:
+        m = re.match(r"(.+?)\s+[-–|]\s+(.+)$", n)
+        if m and m.group(2).strip().lower() == c.strip().lower():
+            result["name"] = m.group(1).strip()
     if result.get("price") is not None:
         result["price"] = round(result["price"], 2)
 
