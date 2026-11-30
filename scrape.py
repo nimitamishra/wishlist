@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 from urllib.parse import urlparse, parse_qs, unquote
 
+import build
 from build import fetch_html, _meta, _jsonld_blocks, _currency_from, SSL_CTX, UA, REQUEST_TIMEOUT
 
 # Retailers that sell many brands: their domain is NOT the item's brand.
@@ -71,7 +72,8 @@ CATEGORY_HINTS = [
                   "pant", "jean", "short", "shirt", "sweater", "hoodie", "tee",
                   "playsuit", "romper", "cardigan", "vest", "legging", "bodysuit",
                   "crewneck", "henley", "long sleeve", "bustier", "corset", "sweatpant",
-                  "jogger", "knit", "cashmere", "turtleneck", "tank", "camisole", "trench"]),
+                  "jogger", "knit", "cashmere", "turtleneck", "tank", "camisole", "trench",
+                  "blouse", "skort", "sweatshirt", "pullover", "jumpsuit", "coat"]),
 ]
 
 
@@ -536,6 +538,68 @@ def from_page(url, page):
 
 
 # --------------------------------------------------------------------------- #
+# Photo from another store selling the same item
+# --------------------------------------------------------------------------- #
+# Stores with a public product search (Shopify storefront search). Searched
+# when an item's own link gives no photo (blocked, gone, or no link at all).
+PHOTO_SOURCES = ["www.italist.com"]
+
+GENERIC_WORDS = {
+    "the", "a", "and", "with", "in", "of", "for", "womens", "women", "mens", "men", "new",
+    "jacket", "coat", "down", "short", "long", "hooded", "hood", "parka", "dress", "mini", "top",
+    "skirt", "pants", "pant", "shorts", "jeans", "jean", "shoes", "shoe", "sneakers", "pumps", "pump",
+    "heels", "heel", "slingback", "sandals", "boots", "sunglasses", "glasses", "beanie", "hat", "bag",
+    "leather", "patent", "suede", "cotton", "wool", "knit", "oval", "rectangular", "square", "round",
+    "logo", "print", "metal", "acetate", "quilted", "relaxed", "fit", "high", "low", "rise", "mm",
+    "eau", "de", "parfum", "toilette", "perfume", "fragrance", "black", "white", "brown", "red",
+}
+
+
+def _tokens(s):
+    return [t for t in re.findall(r"[a-z0-9]+", (s or "").lower().replace("&", " "))]
+
+
+def title_matches(brand, name, title):
+    """Strict check that a store's product title is the same item.
+
+    Every distinctive word of the name (model names like 'Igelle', 'Iriza',
+    'DiorPacific', numbers like '85' or '540') must appear in the title, and
+    the brand must too. Names made only of generic words need nearly all of
+    them to match.
+    """
+    tt = set(_tokens(title))
+    bt = [t for t in _tokens(brand) if t not in ("the",)]
+    if bt and not all(t in tt or "".join(bt) in tt for t in bt):
+        return False
+    nt = [t for t in _tokens(name) if t not in bt]
+    distinct = [t for t in nt if t not in GENERIC_WORDS and len(t) > 1]
+    if distinct:
+        return all(t in tt for t in distinct)
+    if not nt:
+        return False
+    return sum(t in tt for t in nt) / len(nt) >= 0.85
+
+
+def find_photo_elsewhere(brand, name, sources=None):
+    """Look the item up at other stores; return {"image", "source", "title"} or None."""
+    if not brand or not name:
+        return None
+    q = urllib.parse.quote(f"{brand} {name}")
+    for host in sources or PHOTO_SOURCES:
+        api = f"https://{host}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=10"
+        try:
+            res = _fetch_json(api)["resources"]["results"]["products"]
+        except Exception:
+            continue
+        for r in res:
+            if r.get("image") and title_matches(brand, name, r.get("title")):
+                return {"image": _abs(r["image"], f"https://{host}/"),
+                        "source": f"https://{host}{r.get('url', '').split('?')[0]}",
+                        "title": html.unescape(r.get("title") or "")}
+    return None
+
+
+# --------------------------------------------------------------------------- #
 # public entry point
 # --------------------------------------------------------------------------- #
 def parse_product(url):
@@ -592,6 +656,9 @@ def parse_product(url):
         if v.get("price") is not None:
             v["price"] = round(v["price"], 2)
     result["variants"] = merge_variants(variants, current=cur_color)
+
+    if not result.get("image"):
+        result["image"] = build.known_image(url)
 
     # Fill anything still missing from the URL guess.
     for k in ("brand", "name", "color"):

@@ -245,6 +245,11 @@ class Handler(BaseHTTPRequestHandler):
             ov["category"] = body["category"].strip()
         if "colors" in body:
             ov["colors"] = clean_colors(body.get("colors"))
+        if "link_status" in body:          # "gone" / "ok" / null (= auto-detect)
+            if body["link_status"] in ("gone", "ok"):
+                ov["link_status"] = body["link_status"]
+            else:
+                ov.pop("link_status", None)
         if body.get("image_data"):
             ov["image"] = save_image(body["image_data"])
         elif body.get("image_url"):

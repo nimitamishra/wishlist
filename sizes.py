@@ -119,6 +119,22 @@ def learn_sizes(items):
     return out
 
 
+def apply_my_sizes(learned, mine):
+    """Your own corrections win: mine = {category: {kind: value}}, e.g.
+    {"shoes": {"us": "5.5–6"}}. A value of null removes that kind."""
+    out = {c: [dict(r) for r in rows] for c, rows in learned.items()}
+    for cat, kinds in (mine or {}).items():
+        rows = {r["kind"]: r for r in out.get(cat, [])}
+        for kind, value in kinds.items():
+            if value in (None, ""):
+                rows.pop(kind, None)
+            else:
+                rows[kind] = {"kind": kind, "value": str(value),
+                              "label": f"{KIND_LABEL.get(kind, '')} {value}".strip(), "set": True}
+        out[cat] = [rows[k] for k in KIND_ORDER if k in rows]
+    return out
+
+
 def size_for(sizes, category, name=""):
     """Pick the size to pre-fill for a new item in this category."""
     rows = {r["kind"]: r for r in sizes.get(category, [])}
