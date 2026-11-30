@@ -265,6 +265,19 @@ class Handler(BaseHTTPRequestHandler):
         elif body.get("image_url"):          # pasted image URL
             image_path = body["image_url"]
 
+        # Added with just Brand + Name (e.g. from a suggestion)? Look it up so it
+        # arrives with a real link, photo, price and color options.
+        if not body.get("url") and not image_path and fields.get("Brand") and fields.get("Name"):
+            try:
+                found = scrape.find_product(fields["Brand"], fields["Name"], body.get("category"))
+            except Exception:
+                found = None
+            if found:
+                if "wikipedia.org" not in (found.get("url") or ""):
+                    body["url"] = found.get("url")
+                image_path = found.get("image") or image_path
+                # (Price + currency come from the normal fetch of the new link below.)
+
         entry = {
             "category": (body.get("category") or "added").strip(),
             "fields": fields,

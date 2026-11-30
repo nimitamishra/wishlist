@@ -599,6 +599,92 @@ def find_photo_elsewhere(brand, name, sources=None):
     return None
 
 
+# Brand stores worth trying when we only know "Brand + Name" (e.g. a suggestion).
+BRAND_SITES = {
+    "rare beauty": ["www.rarebeauty.com"], "phlur": ["phlur.com"], "glossier": ["www.glossier.com"],
+    "kayali": ["kayali.com"], "summer fridays": ["summerfridays.com"], "ellis brooklyn": ["ellisbrooklyn.com"],
+    "beauty of joseon": ["beautyofjoseon.com"], "rom&nd": ["romand.us"], "round lab": ["roundlab.us"],
+    "laneige": ["us.laneige.com"], "house of cb": ["app.houseofcb.com", "www.houseofcb.com"],
+    "edikted": ["edikted.com"], "oak + fort": ["oakandfort.com"], "outcast": ["outcast-clothing.us"],
+    "princess polly": ["us.princesspolly.com"], "tiger mist": ["tigermist.com"], "peppermayo": ["us.peppermayo.com"],
+    "babaton": [], "aritzia": [], "skims": ["skims.com"], "brandy melville": ["us.brandymelville.com"],
+    "jenni kayne": ["www.jennikayne.com"], "agolde": ["agolde.com"], "reformation": [],
+    "le labo": [], "byredo": [], "diptyque": [], "jacquemus": [],
+    "mach & mach": ["www.machandmach.com"], "amina muaddi": ["aminamuaddi.com"],
+}
+
+
+def _slug(s):
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def _shop_search(host, query):
+    q = urllib.parse.quote(query)
+    api = f"https://{host}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=10"
+    try:
+        return _fetch_json(api)["resources"]["results"]["products"] or []
+    except Exception:
+        return []
+
+
+def find_product(brand, name, category=None):
+    """Find a real product page for "Brand + Name" and parse it (price, photo, colors).
+
+    Tries the brand's own Shopify store (known list, then a brandname.com guess),
+    then multi-brand Shopify stores, then Wikipedia for cars. Returns a
+    parse_product()-style dict with "url", or None.
+    """
+    if not brand or not name:
+        return None
+    if (category or "").lower() == "cars":
+        return wiki_product(brand, name)
+    key = (brand or "").lower().strip()
+    hosts = list(BRAND_SITES.get(key, []))
+    if key not in BRAND_SITES:
+        hosts += [f"{_slug(brand)}.com", f"www.{_slug(brand)}.com"]
+    for host in hosts:                       # brand store: titles usually skip the brand
+        for r in _shop_search(host, name):
+            if title_matches("", name, r.get("title")):
+                url = f"https://{host}{(r.get('url') or '').split('?')[0]}"
+                got = parse_product(url)
+                if got.get("ok") and not got.get("blocked"):
+                    got["brand"] = got.get("brand") or brand
+                    return got
+    # (Multi-brand stores matched the wrong things too often — e.g. a belt for a
+    # bag — so suggestions only take exact hits from the brand's own store.)
+    return None
+
+
+def _wiki_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "wishlist-app/1.0 (personal wishlist)"})
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT, context=SSL_CTX) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def wiki_product(brand, name):
+    """Photo + link for things best found on Wikipedia (cars)."""
+    try:
+        hits = _wiki_json("https://en.wikipedia.org/w/rest.php/v1/search/title?limit=5&q="
+                           + urllib.parse.quote(f"{brand} {name}"))["pages"]
+        ok = [h for h in hits if title_matches(brand, name, h.get("title"))]
+        # Prefer the newest generation, e.g. "Aston Martin Vantage (2018)".
+        yr = lambda h: int((re.search(r"\((\d{4})\)", h.get("title") or "") or [0, 0])[1])
+        page = max(ok, key=yr) if ok else None
+        if not page:
+            return None
+        d = _wiki_json("https://en.wikipedia.org/api/rest_v1/page/summary/"
+                        + urllib.parse.quote(page["key"]))
+    except Exception:
+        return None
+    img = (d.get("originalimage") or d.get("thumbnail") or {}).get("source")
+    if img:
+        img = re.sub(r"/\d+px-", "/1280px-", img.split("?")[0])
+    url = ((d.get("content_urls") or {}).get("desktop") or {}).get("page")
+    if not img and not url:
+        return None
+    return {"ok": True, "brand": brand, "name": name, "image": img, "url": url, "variants": [], "price": None}
+
+
 # --------------------------------------------------------------------------- #
 # public entry point
 # --------------------------------------------------------------------------- #
