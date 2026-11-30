@@ -17,10 +17,12 @@ The gh-pages branch is force-pushed as a single commit each time, so old
 snapshots don't pile up in its history. Note the site is public to anyone with
 the link (GitHub Pages on a public repo).
 
-The local app's "Publish" button runs this too.
+The local app's "Publish" button runs this too, and so does the "Add links"
+GitHub Action after adding links from your phone.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -96,13 +98,16 @@ def local_images(data):
     return paths
 
 
-def build_site():
+def build_site(repo=None):
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
     data = public_data()
     page = (HERE / "index.html").read_text()
-    page = page.replace("</head>", "<script>window.WISHLIST_READONLY = true;</script>\n</head>", 1)
+    flags = "window.WISHLIST_READONLY = true;"
+    if repo:  # lets the owner's "Add links" button open an issue on this repo
+        flags += f" window.WISHLIST_REPO = {json.dumps(repo)};"
+    page = page.replace("</head>", f"<script>{flags}</script>\n</head>", 1)
     (SITE / "index.html").write_text(page)
     (SITE / "data.json").write_text(json.dumps(data, ensure_ascii=False))
     if (HERE / "suggestions.json").exists():
@@ -144,19 +149,26 @@ def ensure_pages_enabled(owner, repo):
 
 
 def publish(dry_run=False, log=print):
-    data = build_site()
+    try:
+        url, owner, repo = pages_url()
+    except Exception:
+        url = owner = repo = None
+    data = build_site(f"{owner}/{repo}" if owner else None)
     log(f"Built {SITE.name}/ with {len(data['items'])} items.")
-    url, owner, repo = pages_url()
     if dry_run:
         return {"ok": True, "url": url, "items": len(data["items"]), "dry_run": True}
-    remote = git("remote", "get-url", "origin")
+    if not owner:
+        raise RuntimeError("no GitHub 'origin' remote to publish to")
+    # The GitHub Action passes a token URL here (its checkout's credentials
+    # don't carry over to the fresh repo in .site/).
+    remote = os.environ.get("PUBLISH_REMOTE") or git("remote", "get-url", "origin")
     git("init", "-q", "-b", BRANCH, cwd=SITE)
     git("add", "-A", cwd=SITE)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     git("commit", "-q", "-m", f"Publish wishlist {stamp}", cwd=SITE)
     git("push", "-q", "--force", remote, f"HEAD:{BRANCH}", cwd=SITE)
     log(f"Pushed to {BRANCH}.")
-    note = ensure_pages_enabled(owner, repo)
+    note = None if os.environ.get("GITHUB_ACTIONS") else ensure_pages_enabled(owner, repo)
     if note:
         log(note)
     log(f"Live in a minute or two at {url}")

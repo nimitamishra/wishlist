@@ -19,6 +19,7 @@ import datetime
 
 import build
 import scrape
+import sync
 import sizes
 
 
@@ -113,9 +114,12 @@ def main(argv):
     if not urls:
         print(__doc__)
         return 1
+    sync.pull()  # no-op unless the private data repo is set up
     res = add_links(urls, category, want)
     ok = sum(r["ok"] for r in res)
     print(f"Added {ok} of {len(res)} links.")
+    if ok:
+        sync.push(f"Add {ok} links")
     return 0
 
 

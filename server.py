@@ -12,6 +12,11 @@ Serves the static page plus a small JSON API:
   POST /api/suggest  Claude-powered "you might also like"  (optional)
   POST /api/cheaper  Claude-powered "cheaper elsewhere"    (optional)
   GET  /api/fx       live exchange rates
+  POST /api/sync     pull changes from the private data repo (see sync.py)
+
+If sync is set up (`python3 sync.py setup`), the server pulls from the private
+data repo on start and when the page loads, and pushes after every change, so
+links added from your phone show up here and laptop edits reach the Action.
 
 Run it with ./run.sh, or:  python3 server.py [port]
 Nothing is exposed beyond localhost.
@@ -34,6 +39,7 @@ import scrape
 import sizes
 import add as adder
 import publish as publisher
+import sync
 
 HERE = Path(__file__).resolve().parent
 IMAGES_DIR = HERE / "images"
@@ -144,9 +150,28 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._serve_file(self.path.split("?")[0])
 
+    # Routes that change data files: run one at a time with sync, then push.
+    MUTATING = {"/api/add": "Add item", "/api/edit": "Edit item",
+                "/api/delete": "Delete item", "/api/add-links": "Add links"}
+
     def do_POST(self):
         body = self._read_body()
         path = self.path.split("?")[0].rstrip("/")
+        if path == "/api/sync":
+            try:
+                self._json({"ok": True, "enabled": sync.enabled(),
+                            "changed": sync.pull(log=lambda *a: None)})
+            except Exception as e:
+                self._json({"ok": False, "enabled": True, "error": str(e)})
+            return
+        if path in self.MUTATING:
+            with sync.LOCK:
+                self._route(path, body)
+            sync.push_async(self.MUTATING[path])
+            return
+        self._route(path, body)
+
+    def _route(self, path, body):
         if path == "/api/add":
             self._add_item(body)
         elif path == "/api/edit":
@@ -282,6 +307,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if sync.enabled():
+        try:
+            sync.pull()
+        except Exception as e:
+            print(f"Sync: couldn't pull ({e}); working offline.")
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     print(f"Wishlist running at http://localhost:{PORT}  (Ctrl+C to stop)")
     print(f"Claude features: {'ON' if llm.available() else 'off (set ANTHROPIC_API_KEY to enable)'}")
