@@ -68,6 +68,61 @@ only goes to `gh-pages`, never `main`, but the site is public to anyone with
 the link. Re-publish after adding items. `python3 publish.py --dry-run`
 builds `.site/` locally without pushing.
 
+## Add links from your phone
+The shared site has an owner-only **+ Add links** button. It opens a
+pre-filled GitHub issue; a GitHub Action then adds the links (same parsing,
+guessed categories and learned sizes as the local app), saves them, republishes
+the site, comments what it added, and closes the issue. The laptop doesn't need
+to be on.
+
+**Where the data lives.** The repo is public, so your personal files
+(`wishlist.xlsx`, `user_items.json`, `overrides.json`, `cache.json`,
+`data.json`, `images/`) go in a separate **private** repo, `<you>/wishlist-data`.
+`main` still has no personal data; `gh-pages` only has the trimmed read-only
+copy, as before. The Action reaches the private repo with a deploy key that
+can write only that repo.
+
+**One-time setup** (on the laptop, needs the [GitHub CLI](https://cli.github.com) logged in):
+```bash
+python3 sync.py setup
+```
+This creates the private `wishlist-data` repo, pushes your current data to it
+(checked out in `.data/`, git-ignored), adds a write deploy key to it and saves
+the private half as the `DATA_DEPLOY_KEY` Actions secret here, and creates the
+`add-links` label. Then re-publish once (**Publish ↗**) so the site knows where
+to send links, and on your phone open the site once with `#owner` at the end
+(`https://<you>.github.io/<repo>/#owner`). The button stays on for that browser;
+`#guest` hides it. Your friend never sees it.
+
+**Using it.** Tap **+ Add links**, paste links, optionally pick a category /
+want level, tap **Send to GitHub ↗**, then **Create** on GitHub (you need to be
+signed in to GitHub there). A few minutes later the issue has a reply listing
+what was added, and the site is updated. Other ways in:
+- `https://<you>.github.io/<repo>/#add=<link>` opens the form pre-filled
+  (handy from an iOS Shortcut on the share sheet).
+- **Actions → Add links → Run workflow**, pasting links.
+- Reopen an issue to retry it.
+
+Only issues opened by the repo owner are acted on (anyone can open issues on a
+public repo, and anyone can see them — the links end up on the public site
+anyway). If you send several issues within seconds, GitHub may skip one of the
+queued runs; reopen it.
+
+**Keeping the laptop in sync.** With setup done, the local server pulls from
+the data repo when it starts and whenever you open the page, and pushes after
+every add / edit / delete. `python3 add.py` does the same. By hand:
+```bash
+python3 sync.py pull     # get links added from the phone
+python3 sync.py push     # send laptop changes (e.g. after editing wishlist.xlsx)
+python3 sync.py status
+```
+If the laptop was offline while you added from the phone, `pull` merges per
+item: new items from both sides are kept, a conflicting edit made on the laptop
+wins, price history from both is kept, and `data.json` is rebuilt. Nothing is
+lost either way — every change is a commit in the private repo. On a second
+laptop, run `python3 sync.py clone`. Without setup, none of this runs and the
+app works as before.
+
 ## Keeping prices fresh
 ```bash
 python3 build.py            # incremental (skips items checked in ~20h)
@@ -83,8 +138,12 @@ Schedule a daily refresh so price history builds on its own:
 - `build.py` — reads the xlsx + UI-added items (`user_items.json`), scrapes
   photo/price/currency, fetches FX, writes `data.json` + price history in `cache.json`.
 - `server.py` — serves the page and a small JSON API (`/api/add`, `/api/edit`,
-  `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`, `/api/fx`).
+  `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`,
+  `/api/fx`, `/api/sync`).
 - `publish.py` — builds the read-only site and pushes it to `gh-pages`.
+- `sync.py` — keeps the data files in step with the private data repo.
+- `.github/workflows/add-links.yml` + `.github/scripts/add_from_issue.py` —
+  the "Add links" Action; `.github/ISSUE_TEMPLATE/add-links.yml` is its form.
 - `scrape.py` — reads a product link into wishlist fields; `add.py` — bulk add from links.
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
 - `index.html` — the single-file UI.
@@ -96,6 +155,7 @@ Schedule a daily refresh so price history builds on its own:
   sheet data + a search button. Expected with the free approach.
 - Generated/personal files (`wishlist.xlsx`, `data.json`, `cache.json`,
   `user_items.json`, `images/`) are git-ignored — the repo ships no personal data.
+  With phone adds set up they also live in your private `wishlist-data` repo.
 
 See `IDEAS.md` for the roadmap (incl. the outfit-photo → find/vibe-match idea).
 

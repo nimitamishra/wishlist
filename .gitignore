@@ -16,3 +16,6 @@ venv/
 
 # OS
 .DS_Store
+
+# private data repo checkout (sync.py)
+.data/

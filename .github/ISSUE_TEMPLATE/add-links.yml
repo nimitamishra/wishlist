@@ -1,0 +1,23 @@
+name: Add links to my wishlist
+description: Owner only — a GitHub Action reads these links, adds them, and republishes the site.
+title: "Add links"
+labels: ["add-links"]
+body:
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: One per line, or any text with links in it.
+      placeholder: "https://…"
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      description: Leave empty to guess per item.
+  - type: input
+    id: want
+    attributes:
+      label: Want level (1–5)
+      description: Optional.

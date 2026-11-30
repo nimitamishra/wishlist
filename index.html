@@ -200,6 +200,9 @@
 
   footer { text-align: center; color: var(--faint); font-size: 11px; letter-spacing: .1em; padding: 10px 0 40px; }
   body.ro .owner-only { display: none !important; }
+  /* Shared site: the owner's "Add links" (opens a GitHub issue; see README) */
+  .remote-add { display: none; }
+  body.ro.owner .remote-add { display: inline-block; }
 
   @media (max-width: 600px) {
     header { padding: 34px 16px 10px; }
@@ -239,6 +242,7 @@
   <label class="check owner-only"><input type="checkbox" id="onlyLive" /> Only live-priced</label>
   <button class="btn-add owner-only" id="openAdd">+ Add item</button>
   <button class="btn-pub owner-only" id="publish" title="Update the shareable read-only site">Publish ↗</button>
+  <button class="btn-add remote-add" id="remoteAdd" title="Opens a pre-filled GitHub issue; an Action adds the links">+ Add links</button>
 </div>
 <div class="pubmsg owner-only" id="pubmsg"></div>
 
@@ -344,6 +348,21 @@ let llmOn = false;
 // Set by publish.py on the shared GitHub Pages copy: view-only, no server API.
 const READONLY = !!window.WISHLIST_READONLY;
 if (READONLY) document.body.classList.add("ro");
+// Owner on the shared site: visit …/#owner once on your phone to show
+// "+ Add links" (…/#guest hides it again). It's only a convenience switch: the
+// button opens a GitHub issue, and the Action only acts on the repo owner's.
+// …/#add=<link> opens it pre-filled (handy from an iOS Shortcut / bookmarklet).
+const REPO = window.WISHLIST_REPO;
+let pendingAdd = null;
+(() => {
+  const h = location.hash;
+  if (!READONLY || !h) return;
+  if (h === "#owner" || h.startsWith("#add=")) localStorage.setItem("wishlist-owner", "1");
+  if (h === "#guest") localStorage.removeItem("wishlist-owner");
+  if (h.startsWith("#add=")) pendingAdd = decodeURIComponent(h.slice(5));
+  history.replaceState(null, "", location.pathname + location.search);
+})();
+if (READONLY && REPO && localStorage.getItem("wishlist-owner")) document.body.classList.add("owner");
 
 const $ = (s) => document.querySelector(s);
 
@@ -769,11 +788,36 @@ $("#saveAdd").onclick = async () => {
   else $("#addmsg").textContent = "Couldn't save: " + (r.error || "unknown error");
 };
 
+function openRemoteAdd(prefill) {
+  $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
+  $("#f_bulk").value = prefill || ""; $("#bulkres").innerHTML = "";
+  $("#f_bulkwant").value = "";
+  showMode(true);
+  $("#modalTitle").textContent = "Add links";
+  $("#toSingle").style.display = "none";
+  $("#saveBulk").textContent = "Send to GitHub ↗";
+  $("#addmsg").textContent = "Opens a pre-filled GitHub issue — tap Create there. A GitHub Action adds " +
+    "the links and updates this page in a few minutes.";
+  $("#overlay").classList.add("show");
+  setTimeout(() => $("#f_bulk").focus(), 50);
+}
+$("#remoteAdd").onclick = () => openRemoteAdd();
+
 $("#saveBulk").onclick = async () => {
   const urls = $("#f_bulk").value.match(/https?:\/\/\S+/g) || [];
   if (!urls.length) { $("#addmsg").textContent = "No links found in that text."; return; }
   let category = $("#f_bulkcat").value;
   if (category === "__new") category = prompt("New category name:") || "";
+  if (READONLY) {   // shared site: hand the links to the GitHub Action via an issue
+    const q = new URLSearchParams({ template: "add-links.yml",
+      title: `Add links (${urls.length})`, links: urls.join("\n") });
+    if (category) q.set("category", category);
+    if ($("#f_bulkwant").value) q.set("want", $("#f_bulkwant").value);
+    const url = `https://github.com/${REPO}/issues/new?${q}`;
+    $("#overlay").classList.remove("show");
+    location.href = url;   // same tab: reliable on phones (no popup blocker)
+    return;
+  }
   $("#addmsg").textContent = `Reading ${urls.length} link${urls.length > 1 ? "s" : ""}… (a few seconds each)`;
   $("#saveBulk").disabled = true;
   const r = await fetch("/api/add-links", { method: "POST", headers: {"Content-Type":"application/json"},
@@ -808,6 +852,7 @@ async function load() {
       `updated ${new Date(DATA.generated).toLocaleString()}`;
   selected.clear();
   buildTabs(); render();
+  if (pendingAdd && document.body.classList.contains("owner")) { openRemoteAdd(pendingAdd); pendingAdd = null; }
 }
 
 $("#publish").onclick = async () => {
@@ -826,7 +871,16 @@ $("#publish").onclick = async () => {
 ["#search","#sort","#hideGot","#onlyLive"].forEach(s =>
   document.addEventListener("input", (e) => { if (e.target.closest(s)) render(); }));
 
-load().catch(() => $("#summary").textContent = "Could not load data.json — start the server with ./run.sh");
+load().then(syncFromRepo)
+  .catch(() => $("#summary").textContent = "Could not load data.json — start the server with ./run.sh");
+
+// Local app with sync set up: pick up links added from the phone (sync.py).
+async function syncFromRepo() {
+  if (READONLY) return;
+  const r = await fetch("/api/sync", { method: "POST" }).then(r => r.json()).catch(() => null);
+  if (r && r.changed) await load();
+  else if (r && r.enabled && !r.ok) $("#pubmsg").textContent = "Couldn't sync with your data repo: " + r.error;
+}
 </script>
 </body>
 </html>
