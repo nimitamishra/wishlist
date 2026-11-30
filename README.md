@@ -17,6 +17,14 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
 - **Price history** sparklines (accumulates as you re-run / schedule builds).
 - **Currency → USD** using live exchange rates, so you see real cost.
 - **Per-category total** ("cost to own everything") + **multi-select total**.
+- **Paste a link, get the details** — the add form reads the product page
+  (Shopify stores, JSON-LD / OpenGraph tags) and fills in brand, name, color,
+  price and photo, and guesses the category. If a store blocks automated
+  reads, it guesses brand / name / color from the link itself. Paste many
+  links at once with "Paste many links", or from the terminal:
+  `python3 add.py URL [URL ...]` (`--category shoes`, `--want 5`).
+- **Delete items** — hides them via `overrides.json`; the sheet is untouched.
+  Rows with no name and no link (blank template rows, total rows) are skipped.
 - **Add & edit items in the UI** — add new items, or fill in/fix existing rows
   (e.g. ones missing a name or link). Edits are stored as an overlay and never
   touch your original spreadsheet; adding a link makes that item start fetching.
@@ -56,8 +64,9 @@ Schedule a daily refresh so price history builds on its own:
 ## How it works
 - `build.py` — reads the xlsx + UI-added items (`user_items.json`), scrapes
   photo/price/currency, fetches FX, writes `data.json` + price history in `cache.json`.
-- `server.py` — serves the page and a small JSON API (`/api/add`, `/api/suggest`,
-  `/api/cheaper`, `/api/fx`).
+- `server.py` — serves the page and a small JSON API (`/api/add`, `/api/edit`,
+  `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`, `/api/fx`).
+- `scrape.py` — reads a product link into wishlist fields; `add.py` — bulk add from links.
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
 - `index.html` — the single-file UI.
 

@@ -150,7 +150,7 @@ def read_items():
                 {
                     "id": uid,
                     "key": key,
-                    "category": ws.title,
+                    "category": (ov or {}).get("category") or ws.title,
                     "fields": fields,
                     "url": url,
                     "user_image": user_image,
@@ -178,7 +178,7 @@ def read_items():
             {
                 "id": uid,
                 "key": key,
-                "category": e.get("category", "added"),
+                "category": (ov or {}).get("category") or e.get("category", "added"),
                 "fields": fields,
                 "url": url,
                 "user_added": True,
@@ -381,9 +381,14 @@ def is_stale(entry):
     return age > datetime.timedelta(hours=STALE_HOURS)
 
 
-def main(fetch=True):
-    """Rebuild data.json. fetch=False skips all network calls (used after a
-    delete, where nothing new needs scraping) and keeps the previous FX rates."""
+def main(fetch=True, only_urls=None):
+    """Rebuild data.json.
+
+    fetch=False skips all network calls (used after a delete, where nothing new
+    needs scraping) and keeps the previous FX rates.
+    only_urls: if given, fetch just these links (used after adding/editing an
+    item, so saving doesn't wait on re-checking every other price).
+    """
     refresh = "--refresh" in sys.argv
     items = read_items()
     cache = load_cache()
@@ -395,6 +400,8 @@ def main(fetch=True):
     fetched = 0
     for it in (linked if fetch else []):
         url = it["url"]
+        if only_urls is not None and url not in only_urls:
+            continue
         entry = cache.get(url, {"history": []})
         if not refresh and not is_stale(entry):
             continue  # fresh enough; skip network

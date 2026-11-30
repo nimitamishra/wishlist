@@ -103,6 +103,21 @@
   .modal .row { display: flex; gap: 10px; }
   .modal .row > div { flex: 1; }
   .modal .foot { display: flex; gap: 10px; margin-top: 18px; }
+  .modal textarea { width: 100%; font: inherit; font-size: 13px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+  .linkrow { display: flex; gap: 8px; }
+  .linkrow input { flex: 1; }
+  .parsemsg { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 0; }
+  .parsemsg.warn { color: var(--warn); }
+  .parsemsg.good { color: var(--good); }
+  .modelink { display: inline-block; font-size: 12px; color: var(--accent); margin-top: 6px; text-decoration: none; }
+  .preview { margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--accent-soft);
+    max-height: 220px; display: flex; justify-content: center; }
+  .preview img { max-height: 220px; max-width: 100%; object-fit: contain; }
+  .imgopts { margin-top: 10px; font-size: 13px; }
+  .imgopts summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .bulkres { font-size: 12px; margin-top: 10px; display: grid; gap: 4px; }
+  .bulkres .bad { color: var(--warn); }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px; }
 </style>
 </head>
@@ -151,30 +166,60 @@
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitle">Add an item</h3>
-    <label>Category</label>
-    <select id="f_category"></select>
-    <div class="row">
-      <div><label>Brand</label><input type="text" id="f_brand" placeholder="e.g. Miu Miu"></div>
-      <div><label>Name</label><input type="text" id="f_name" placeholder="e.g. Arcadie bag"></div>
+
+    <div id="singleMode">
+      <label>Paste a product link — I'll fill in the details</label>
+      <div class="linkrow">
+        <input type="text" id="f_url" placeholder="https://…">
+        <button class="btn" id="fetchBtn" style="flex:0 0 auto;padding:8px 14px">Fetch</button>
+      </div>
+      <div id="parsemsg" class="parsemsg"></div>
+      <a href="#" class="modelink" id="toBulk">Adding a bunch? Paste many links at once →</a>
+
+      <div class="preview" id="previewWrap" hidden><img id="f_preview" alt=""></div>
+
+      <div class="row">
+        <div><label>Category</label><select id="f_category"></select></div>
+        <div><label>Want level (1–5)</label><input type="number" id="f_want" min="0" max="5"></div>
+      </div>
+      <input type="text" id="f_newcat" placeholder="New category name" hidden style="margin-top:8px">
+      <div class="row">
+        <div><label>Brand</label><input type="text" id="f_brand" placeholder="e.g. Miu Miu"></div>
+        <div><label>Name</label><input type="text" id="f_name" placeholder="e.g. Arcadie bag"></div>
+      </div>
+      <div class="row">
+        <div><label>Color</label><input type="text" id="f_color"></div>
+        <div><label>Size</label><input type="text" id="f_size"></div>
+      </div>
+      <label>Price (USD)</label><input type="number" id="f_price" step="0.01">
+      <details class="imgopts">
+        <summary>Photo options</summary>
+        <label>Image URL</label>
+        <input type="text" id="f_imgurl" placeholder="https://…/photo.jpg">
+        <label>…or upload a photo / screenshot</label>
+        <input type="file" id="f_imgfile" accept="image/*">
+      </details>
+      <div class="foot">
+        <button class="btn primary" id="saveAdd">Add to wishlist</button>
+        <button class="btn cancel">Cancel</button>
+      </div>
     </div>
-    <div class="row">
-      <div><label>Color</label><input type="text" id="f_color"></div>
-      <div><label>Size</label><input type="text" id="f_size"></div>
+
+    <div id="bulkMode" hidden>
+      <label>Paste links — one per line, or any text with links in it</label>
+      <textarea id="f_bulk" rows="8" placeholder="https://…&#10;https://…"></textarea>
+      <div class="row">
+        <div><label>Category</label><select id="f_bulkcat"></select></div>
+        <div><label>Want level (optional)</label><input type="number" id="f_bulkwant" min="0" max="5"></div>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="saveBulk">Add all</button>
+        <button class="btn cancel">Cancel</button>
+      </div>
+      <a href="#" class="modelink" id="toSingle">← One link at a time</a>
+      <div id="bulkres" class="bulkres"></div>
     </div>
-    <div class="row">
-      <div><label>Price (USD)</label><input type="number" id="f_price" step="0.01"></div>
-      <div><label>Want level (1–5)</label><input type="number" id="f_want" min="0" max="5"></div>
-    </div>
-    <label>Product link (optional — enables auto photo + live price)</label>
-    <input type="text" id="f_url" placeholder="https://…">
-    <label>Image — paste a URL…</label>
-    <input type="text" id="f_imgurl" placeholder="https://…/photo.jpg">
-    <label>…or upload a photo</label>
-    <input type="file" id="f_imgfile" accept="image/*">
-    <div class="foot">
-      <button class="btn primary" id="saveAdd">Add to wishlist</button>
-      <button class="btn" id="cancelAdd">Cancel</button>
-    </div>
+
     <div id="addmsg" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
   </div>
 </div>
@@ -382,29 +427,45 @@ $("#regen").onclick = async () => {
 
 // --- add / edit item modal ---
 let editKey = null;  // null = add mode; otherwise edit an existing item
+const FORM_IDS = ["f_brand","f_name","f_color","f_size","f_price","f_want","f_url","f_imgurl","f_newcat"];
 
+function catOptions(selected, extra = "") {
+  return extra + DATA.categories.map(c => `<option ${c===selected?"selected":""}>${c}</option>`).join("") +
+    `<option value="__new">+ new category…</option>`;
+}
 function resetForm() {
-  ["f_brand","f_name","f_color","f_size","f_price","f_want","f_url","f_imgurl"].forEach(i => $("#"+i).value = "");
+  FORM_IDS.forEach(i => $("#"+i).value = "");
   $("#f_imgfile").value = ""; $("#addmsg").textContent = "";
+  $("#parsemsg").textContent = ""; $("#parsemsg").className = "parsemsg";
+  $("#f_newcat").hidden = true;
+  setPreview(null);
+}
+function setPreview(src) {
+  $("#previewWrap").hidden = !src;
+  if (src) $("#f_preview").src = src;
+}
+function showMode(bulk) {
+  $("#singleMode").hidden = bulk; $("#bulkMode").hidden = !bulk;
+  $("#modalTitle").textContent = bulk ? "Add many links" : (editKey ? "Edit item" : "Add an item");
 }
 function openModal() {
   editKey = null;
-  $("#modalTitle").textContent = "Add an item";
   $("#saveAdd").textContent = "Add to wishlist";
-  const sel = $("#f_category");
-  sel.innerHTML = DATA.categories.map(c => `<option>${c}</option>`).join("") + `<option value="added">+ new category…</option>`;
-  sel.disabled = false;
-  if (activeCat !== "All") sel.value = activeCat;
-  resetForm(); $("#overlay").classList.add("show");
+  $("#toBulk").hidden = false;
+  resetForm();
+  $("#f_category").innerHTML = catOptions(activeCat !== "All" ? activeCat : null);
+  $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
+  $("#f_bulk").value = ""; $("#bulkres").innerHTML = "";
+  showMode(false);
+  $("#overlay").classList.add("show");
+  setTimeout(() => $("#f_url").focus(), 50);
 }
 function openEdit(item) {
   editKey = item.key;
-  $("#modalTitle").textContent = "Edit item";
   $("#saveAdd").textContent = "Save changes";
-  const sel = $("#f_category");
-  sel.innerHTML = `<option>${item.category}</option>`;
-  sel.disabled = true;  // category is the item's tab; not editable here
+  $("#toBulk").hidden = true;
   resetForm();
+  $("#f_category").innerHTML = catOptions(item.category);
   $("#f_brand").value = field(item, "Brand") || "";
   $("#f_name").value = field(item, "Name") || field(item, "Type") || "";
   $("#f_color").value = field(item, "Color") || "";
@@ -412,11 +473,19 @@ function openEdit(item) {
   $("#f_price").value = field(item, "Price") || "";
   $("#f_want").value = wantLevel(item) || "";
   $("#f_url").value = item.url || "";
+  setPreview(item.image);
+  showMode(false);
   $("#overlay").classList.add("show");
 }
 $("#openAdd").onclick = openModal;
-$("#cancelAdd").onclick = () => $("#overlay").classList.remove("show");
+document.querySelectorAll(".modal .cancel").forEach(b => b.onclick = () => $("#overlay").classList.remove("show"));
 $("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").classList.remove("show"); };
+$("#toBulk").onclick = (e) => { e.preventDefault(); showMode(true); $("#f_bulk").focus(); };
+$("#toSingle").onclick = (e) => { e.preventDefault(); showMode(false); };
+$("#f_category").onchange = () => { $("#f_newcat").hidden = $("#f_category").value !== "__new"; };
+$("#f_imgurl").oninput = () => setPreview($("#f_imgurl").value || null);
+$("#f_imgfile").onchange = async () => { const f = $("#f_imgfile").files[0]; if (f) setPreview(await fileToDataUrl(f)); };
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".edit");
   if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
@@ -432,12 +501,42 @@ async function deleteItem(item) {
   if (r.ok) await load(); else alert("Couldn't delete: " + (r.error || "unknown error"));
 }
 
+// Read a product link and pre-fill the form. In edit mode only empty fields are filled.
+let lastParsed = null;
+async function fetchLink() {
+  const url = $("#f_url").value.trim();
+  if (!/^https?:\/\//.test(url)) return;
+  const msg = $("#parsemsg");
+  msg.className = "parsemsg"; msg.textContent = "Reading the product page…";
+  $("#fetchBtn").disabled = true;
+  const r = await fetch("/api/parse", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ url }) }).then(r => r.json()).catch(() => ({ ok: false, error: "server unreachable" }));
+  $("#fetchBtn").disabled = false;
+  if (!r.ok) { msg.className = "parsemsg warn"; msg.textContent = r.error || "Couldn't read that link."; return; }
+  lastParsed = r;
+  const put = (id, v) => { if (v == null || v === "") return; if (editKey && $("#"+id).value) return; $("#"+id).value = v; };
+  put("f_brand", r.brand); put("f_name", r.name); put("f_color", r.color);
+  if (r.currency === "USD") put("f_price", r.price);
+  if (r.image && !(editKey && $("#f_imgurl").value)) { $("#f_imgurl").value = r.image; setPreview(r.image); }
+  if (!editKey && r.category_guess) $("#f_category").value = r.category_guess;
+  const priceNote = r.price != null && r.currency !== "USD" ? ` Price is ${r.currency} ${r.price} — live price will convert it.` : "";
+  msg.className = "parsemsg " + (r.blocked ? "warn" : "good");
+  msg.textContent = (r.blocked ? "⚠ " : "✓ ") + r.note + priceNote + " Now set category + want level.";
+}
+$("#fetchBtn").onclick = fetchLink;
+$("#f_url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
+$("#f_url").addEventListener("paste", () => setTimeout(fetchLink, 0));
+
 function fileToDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
 }
+function chosenCategory() {
+  const v = $("#f_category").value;
+  return v === "__new" ? ($("#f_newcat").value.trim() || "added") : v;
+}
 $("#saveAdd").onclick = async () => {
   const payload = {
-    category: $("#f_category").value,
+    category: chosenCategory(),
     Brand: $("#f_brand").value, Name: $("#f_name").value,
     Color: $("#f_color").value, Size: $("#f_size").value,
     Price: $("#f_price").value || null,
@@ -455,6 +554,27 @@ $("#saveAdd").onclick = async () => {
     .then(r => r.json()).catch(() => ({ok:false}));
   if (r.ok) { $("#overlay").classList.remove("show"); await load(); }
   else $("#addmsg").textContent = "Couldn't save: " + (r.error || "unknown error");
+};
+
+$("#saveBulk").onclick = async () => {
+  const urls = $("#f_bulk").value.match(/https?:\/\/\S+/g) || [];
+  if (!urls.length) { $("#addmsg").textContent = "No links found in that text."; return; }
+  let category = $("#f_bulkcat").value;
+  if (category === "__new") category = prompt("New category name:") || "";
+  $("#addmsg").textContent = `Reading ${urls.length} link${urls.length > 1 ? "s" : ""}… (a few seconds each)`;
+  $("#saveBulk").disabled = true;
+  const r = await fetch("/api/add-links", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ urls, category, want: $("#f_bulkwant").value || null }) })
+    .then(r => r.json()).catch(() => ({ ok: false, error: "server unreachable" }));
+  $("#saveBulk").disabled = false;
+  if (!r.ok) { $("#addmsg").textContent = "Couldn't add: " + (r.error || "unknown error"); return; }
+  const added = r.results.filter(x => x.ok).length;
+  $("#addmsg").textContent = `Added ${added} of ${r.results.length}. Fix anything with ✎ Edit.`;
+  $("#bulkres").innerHTML = r.results.map(x => x.ok
+    ? `<div>✓ <b>${x.label || x.url}</b> → ${x.category}${x.blocked ? ' <span class="bad">(store blocked — guessed from link)</span>' : ""}</div>`
+    : `<div class="bad">✗ ${x.url.slice(0, 60)}… — ${x.error}</div>`).join("");
+  $("#f_bulk").value = "";
+  await load();
 };
 
 // --- load ---
