@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wishlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f7f3ee; --card: #fffdfa; --ink: #221d1a; --muted: #8c8279; --faint: #b9afa5;
+    --line: #e6ddd3; --blush: #efe2dc; --accent: #8c2f39; --accent-soft: #f3e6e4;
+    --warn: #a5672a; --good: #4f7a5a;
+    --serif: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+    --wrap: 1240px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  button { font: inherit; color: inherit; }
+
+  /* header */
+  header { max-width: var(--wrap); margin: 0 auto; padding: 48px 28px 18px; text-align: center; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: italic 400 64px/1 var(--serif); margin: 10px 0 12px; letter-spacing: -.01em; }
+  h1 .heart { font-style: normal; color: var(--accent); font-size: .42em; vertical-align: .9em; margin-left: .08em; }
+  .sub { color: var(--muted); font-size: 13px; }
+
+  .mysizes { margin-top: 14px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap;
+    justify-content: center; gap: 4px 18px; }
+  .mysizes b { color: var(--ink); font-weight: 500; }
+  .mysizes .k { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; margin-right: 6px; }
+  .sizehint { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sizehint button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 9px;
+    font-size: 11px; cursor: pointer; }
+  .sizehint button:hover { border-color: var(--ink); }
+
+  .card.gone .thumb img { filter: grayscale(.5); opacity: .75; }
+  .gonenote { font-size: 11px; color: var(--muted); font-style: italic; }
+  .thumb.drop { outline: 2px dashed var(--accent); outline-offset: -8px; }
+  .addphoto { position: absolute; inset: auto 0 12px 0; text-align: center; font-size: 10.5px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); pointer-events: none; }
+  .modal .preview.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  .pastehint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* category tabs */
+  .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px;
+    max-width: var(--wrap); margin: 0 auto; padding: 14px 28px 0; }
+  .tab { border: 0; background: none; padding: 6px 0; cursor: pointer; white-space: nowrap;
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid transparent; transition: color .15s, border-color .15s; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab .count { font-size: 10px; letter-spacing: 0; margin-left: 5px; color: var(--faint); }
+
+  /* controls */
+  .controls { position: sticky; top: 0; z-index: 20; background: rgba(247,243,238,.94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    max-width: var(--wrap); margin: 14px auto 0; padding: 12px 28px;
+    display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  input[type=search], select, input[type=text], input[type=number], textarea {
+    font: inherit; font-size: 13px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; outline: none;
+    transition: border-color .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+  .controls input[type=search] { flex: 1; min-width: 180px; background: transparent; border: 0;
+    border-radius: 0; padding: 6px 0; font-size: 14px; }
+  .controls input[type=search]::placeholder { color: var(--faint); }
+  .controls select { background: transparent; border: 0; padding: 6px 2px; color: var(--muted); cursor: pointer; }
+  label.check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  label.check input { accent-color: var(--ink); }
+  .btn-add, .btn-pub { border-radius: 999px; padding: 8px 16px; font-size: 12px; letter-spacing: .04em; cursor: pointer; }
+  .btn-add { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+  .btn-pub { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn-add:hover { background: var(--accent); border-color: var(--accent); }
+  .btn-pub:hover { background: var(--ink); color: var(--paper); }
+  .pubmsg { font-size: 12px; color: var(--muted); max-width: var(--wrap); margin: 8px auto 0; padding: 0 28px; }
+  .pubmsg a { color: var(--accent); }
+  .cattotal { max-width: var(--wrap); margin: 16px auto 0; padding: 0 28px; font-size: 12px; color: var(--muted); }
+  .cattotal b { color: var(--ink); font-weight: 600; }
+
+  /* grid + cards */
+  .grid { max-width: var(--wrap); margin: 0 auto 120px; padding: 18px 28px;
+    display: grid; gap: 40px 24px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .card { position: relative; display: flex; flex-direction: column; }
+  .thumb { aspect-ratio: 4/5; background: var(--blush); position: relative; overflow: hidden;
+    border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease, opacity .2s; }
+  .card:hover .thumb img { transform: scale(1.03); }
+  .noimg { font: italic 22px/1.2 var(--serif); color: var(--accent); opacity: .55; text-align: center; padding: 0 16px; }
+  .card.got .thumb img, .card.got .noimg { opacity: .4; }
+  .stamp { position: absolute; left: 10px; bottom: 10px; background: var(--card); color: var(--ink);
+    font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 2px; }
+  .badge { position: absolute; top: 10px; left: 10px; background: rgba(255,253,250,.9); color: var(--muted);
+    font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; padding: 3px 7px; border-radius: 2px; }
+  .pick { position: absolute; top: 10px; right: 10px; z-index: 3; width: 20px; height: 20px; margin: 0;
+    appearance: none; -webkit-appearance: none; border-radius: 50%; cursor: pointer;
+    background: rgba(255,253,250,.85); border: 1px solid var(--line); opacity: 0; transition: opacity .15s; }
+  .card:hover .pick, .pick:checked { opacity: 1; }
+  .pick:checked { background: var(--ink); border-color: var(--ink); }
+  .pick:checked::after { content: ""; display: block; width: 6px; height: 10px; margin: 3px 0 0 6px;
+    border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .card.sel .thumb { outline: 1.5px solid var(--ink); outline-offset: 3px; }
+  .body { padding: 12px 2px 0; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .brand { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .name { font: 400 19px/1.15 var(--serif); }
+  .meta { font-size: 12px; color: var(--muted); }
+  .pricerow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .price { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .price.live::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--good); margin-left: 6px; vertical-align: middle; }
+  .native, .price-note, .qty { font-size: 11px; color: var(--muted); }
+  .hearts { color: var(--accent); font-size: 11px; letter-spacing: 2px; }
+  .spark { height: 18px; margin: 2px 0; opacity: .7; }
+  .err { font-size: 11px; color: var(--warn); }
+  .actions { display: flex; gap: 14px; margin-top: auto; padding-top: 8px; align-items: center; }
+  .shop { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink);
+    text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+  .shop:hover { color: var(--accent); border-color: var(--accent); }
+  .tlink { background: none; border: 0; padding: 0; cursor: pointer; font-size: 11.5px; color: var(--muted);
+    text-decoration: none; }
+  .tlink:hover { color: var(--ink); }
+  .tlink.on { color: var(--accent); }
+  .tlink.del:hover { color: var(--accent); }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; padding: 0; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--line); background: var(--blush); font-size: 8px; color: var(--muted);
+    box-shadow: 0 0 0 2px var(--paper); }
+  .sw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+  .empty { text-align: center; color: var(--muted); padding: 80px 0; grid-column: 1/-1;
+    font: italic 22px var(--serif); }
+
+  /* generic buttons (modal, selection bar) */
+  .btn { flex: 1; text-align: center; text-decoration: none; font-size: 12px; letter-spacing: .03em;
+    padding: 10px 12px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--ink); background: var(--card); cursor: pointer; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* selection bar */
+  .selbar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); border-radius: 999px; padding: 10px 10px 10px 22px;
+    display: none; align-items: center; gap: 14px; z-index: 30; box-shadow: 0 10px 30px rgba(34,29,26,.25); }
+  .selbar.show { display: flex; }
+  .selbar .tot { font: italic 22px var(--serif); }
+  .selbar .lbl { font-size: 12px; opacity: .7; }
+  .selbar .btn { flex: 0 0 auto; background: transparent; color: var(--paper); border-color: rgba(247,243,238,.35); padding: 7px 14px; }
+
+  /* suggestions */
+  .suggest { max-width: var(--wrap); margin: 0 auto 50px; padding: 30px 28px 0; border-top: 1px solid var(--line); }
+  .suggest h2 { font: italic 400 30px var(--serif); margin: 0 0 18px; display: flex; align-items: baseline; gap: 14px; }
+  .suggest .regen { font: 11px var(--sans); letter-spacing: .04em; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); }
+  .scards { display: grid; gap: 18px 24px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .scard { border-top: 1px solid var(--ink); padding-top: 10px; }
+  .scard .sb { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .scard .sn { font: 18px/1.2 var(--serif); margin: 2px 0 4px; }
+  .scard .sw { font-size: 12px; color: var(--muted); width: auto; height: auto; border: 0; border-radius: 0;
+    background: none; box-shadow: none; overflow: visible; cursor: default; }
+  .scard a { display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
+  .scard .sadd { margin: 8px 0 0 12px; font: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    background: none; border: 0; border-bottom: 1px solid var(--accent); color: var(--accent); padding: 0; cursor: pointer; }
+  .scard .sadd:disabled { opacity: .5; cursor: default; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: rgba(34,29,26,.4); display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--card); border-radius: 10px; width: 100%; max-width: 480px; padding: 26px 26px 22px;
+    max-height: 90vh; overflow: auto; box-shadow: 0 20px 60px rgba(34,29,26,.25); }
+  .modal h3 { font: italic 400 30px var(--serif); margin: 0 0 14px; }
+  .modal label { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin: 14px 0 5px; }
+  .modal input, .modal select, .modal textarea { width: 100%; }
+  .modal .row { display: flex; gap: 12px; }
+  .modal .row > div { flex: 1; min-width: 0; }
+  .modal .foot { display: flex; gap: 10px; margin-top: 22px; }
+  .modal textarea { resize: vertical; }
+  .linkrow { display: flex; gap: 8px; }
+  .linkrow input { flex: 1; }
+  .linkrow .btn { flex: 0 0 auto; padding: 8px 16px; }
+  .parsemsg { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .parsemsg.warn { color: var(--warn); }
+  .parsemsg.good { color: var(--good); }
+  .modelink { display: inline-block; font-size: 12px; color: var(--accent); margin-top: 8px; text-decoration: none; }
+  .modelink:hover { text-decoration: underline; }
+  .preview { margin-top: 14px; border-radius: 6px; overflow: hidden; background: var(--blush);
+    max-height: 240px; display: flex; justify-content: center; }
+  .preview img { max-height: 240px; max-width: 100%; object-fit: contain; }
+  .imgopts { margin-top: 14px; font-size: 13px; }
+  .imgopts summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .bulkres { font-size: 12px; margin-top: 12px; display: grid; gap: 4px; }
+  .bulkres .bad { color: var(--warn); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 4px; }
+  .chip { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 4px; cursor: pointer;
+    font-size: 11px; text-align: center; position: relative; }
+  .chip .ci { aspect-ratio: 4/5; border-radius: 3px; overflow: hidden; background: var(--blush);
+    display: flex; align-items: center; justify-content: center; color: var(--faint); font: italic 14px var(--serif); }
+  .chip .ci img { width: 100%; height: 100%; object-fit: cover; }
+  .chip .cn { margin-top: 4px; line-height: 1.2; }
+  .chip .so { font-size: 10px; color: var(--warn); }
+  .chip .cp { display: block; margin-top: 2px; font-size: 10px; color: var(--accent); text-decoration: underline; }
+  .chip.drop { outline: 2px dashed var(--accent); }
+  .chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .chip.on::after { content: ""; position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23f7f3ee' stroke-width='1.6'/%3E%3C/svg%3E") center/16px no-repeat; }
+  .chip .rm { position: absolute; top: 6px; left: 8px; z-index: 1; background: var(--card); border-radius: 50%;
+    width: 16px; height: 16px; line-height: 16px; color: var(--muted); font-size: 10px; }
+  .addcolor { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+  .addcolor input[type=text] { flex: 1; min-width: 0; }
+  .addcolor .btn { flex: 0 0 auto; padding: 8px 12px; margin: 0; font-size: 12px; letter-spacing: .03em;
+    text-transform: none; color: var(--ink); }
+
+  footer { text-align: center; color: var(--faint); font-size: 11px; letter-spacing: .1em; padding: 10px 0 40px; }
+  body.ro .owner-only { display: none !important; }
+  /* Shared site: the owner's "Add links" (opens a GitHub issue; see README) */
+  .remote-add { display: none; }
+  body.ro.owner .remote-add { display: inline-block; }
+
+  @media (max-width: 600px) {
+    header { padding: 34px 16px 10px; }
+    h1 { font-size: 48px; }
+    .tabs { gap: 2px 16px; padding: 10px 16px 0; }
+    .controls { padding: 8px 16px; gap: 8px 14px; }
+    .cattotal, .pubmsg { padding: 0 16px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; padding: 14px 16px; }
+    .name { font-size: 16px; }
+    .pick { opacity: 1; }
+    .actions { gap: 10px; flex-wrap: wrap; }
+    .suggest { padding: 24px 16px 0; }
+    .modal { padding: 22px 18px 18px; }
+    .modal .row { flex-direction: column; gap: 0; }
+    .selbar { left: 12px; right: 12px; transform: none; bottom: 12px; }
+  }
+</style>
+<script>window.WISHLIST_READONLY = true; window.WISHLIST_REPO = "nimitamishra/wishlist";</script>
+</head>
+<body>
+<header>
+  <div class="eyebrow">things i'd love</div>
+  <h1>wishlist<span class="heart">♥</span></h1>
+  <div class="sub" id="summary">Loading…</div>
+  <div class="mysizes" id="mysizes"></div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="controls">
+  <input type="search" id="search" placeholder="Search…" />
+  <select id="sort">
+    <option value="want">Most wanted</option>
+    <option value="price-asc">Price: low → high</option>
+    <option value="price-desc">Price: high → low</option>
+    <option value="name">Name A–Z</option>
+  </select>
+  <label class="check owner-only"><input type="checkbox" id="hideGot" /> Hide bought</label>
+  <label class="check owner-only"><input type="checkbox" id="onlyLive" /> Only live-priced</label>
+  <label class="check owner-only"><input type="checkbox" id="needPhoto" /> <span id="needPhotoLbl">Missing photos</span></label>
+  <button class="btn-add owner-only" id="openAdd">+ Add item</button>
+  <button class="btn-pub owner-only" id="publish" title="Update the shareable read-only site">Publish ↗</button>
+  <button class="btn-add remote-add" id="remoteAdd" title="Opens a pre-filled GitHub issue; an Action adds the links">+ Add links</button>
+</div>
+<div class="pubmsg owner-only" id="pubmsg"></div>
+
+<div class="cattotal" id="cattotal"></div>
+<div class="grid" id="grid"></div>
+
+<div class="suggest" id="suggestWrap">
+  <h2><span id="suggestTitle">You might also like</span>
+    <button class="regen" id="regen">Refresh</button>
+  </h2>
+  <div class="scards" id="scards"></div>
+</div>
+
+<footer id="foot"></footer>
+
+<!-- selection total bar -->
+<div class="selbar" id="selbar">
+  <span class="lbl"><b id="selcount">0</b> selected</span>
+  <span class="tot" id="seltot">$0</span>
+  <span class="lbl">total</span>
+  <button class="btn" id="clearsel" style="flex:0 0 auto;padding:8px 16px">Clear</button>
+</div>
+
+<!-- add-item modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle">Add an item</h3>
+
+    <div id="singleMode">
+      <label>Paste a product link — I'll fill in the details</label>
+      <div class="linkrow">
+        <input type="text" id="f_url" placeholder="https://…">
+        <button class="btn" id="fetchBtn" style="flex:0 0 auto;padding:8px 14px">Fetch</button>
+      </div>
+      <div id="parsemsg" class="parsemsg"></div>
+      <a href="#" class="modelink" id="toBulk">Adding a bunch? Paste many links at once →</a>
+
+      <div class="preview" id="previewWrap" hidden><img id="f_preview" alt=""></div>
+      <div class="pastehint">No photo? Paste a screenshot here (⌘V) or drop an image on this form.</div>
+
+      <div class="row">
+        <div><label>Category</label><select id="f_category"></select></div>
+        <div><label>Want level (1–5)</label><input type="number" id="f_want" min="0" max="5"></div>
+      </div>
+      <input type="text" id="f_newcat" placeholder="New category name" hidden style="margin-top:8px">
+      <div class="row">
+        <div><label>Brand</label><input type="text" id="f_brand" placeholder="e.g. Miu Miu"></div>
+        <div><label>Name</label><input type="text" id="f_name" placeholder="e.g. Arcadie bag"></div>
+      </div>
+      <div class="row">
+        <div><label>Color</label><input type="text" id="f_color"></div>
+        <div><label>Size</label><input type="text" id="f_size"><div class="sizehint" id="sizehint"></div></div>
+      </div>
+      <div id="colorsWrap">
+        <label>Colors you want <span id="colorsHint" style="opacity:.8"></span></label>
+        <div class="chips" id="colorChips"></div>
+        <input type="file" id="chipFile" accept="image/*" hidden>
+        <div class="addcolor">
+          <input type="text" id="nc_name" placeholder="Add a color by hand…">
+          <input type="text" id="nc_img" placeholder="photo URL (optional)">
+          <label class="btn" title="Upload a screenshot for this color">Upload<input type="file" id="nc_file" accept="image/*" hidden></label>
+          <button class="btn" id="nc_add">Add</button>
+        </div>
+        <a href="#" class="modelink" id="findColors">Find other colors from the link</a>
+      </div>
+      <label>Price (USD, each)</label><input type="number" id="f_price" step="0.01">
+      <details class="imgopts">
+        <summary>Photo options</summary>
+        <label>Image URL</label>
+        <input type="text" id="f_imgurl" placeholder="https://…/photo.jpg">
+        <label>…or upload a photo / screenshot</label>
+        <input type="file" id="f_imgfile" accept="image/*">
+      </details>
+      <div class="foot">
+        <button class="btn primary" id="saveAdd">Add to wishlist</button>
+        <button class="btn cancel">Cancel</button>
+      </div>
+    </div>
+
+    <div id="bulkMode" hidden>
+      <label>Paste links — one per line, or any text with links in it</label>
+      <textarea id="f_bulk" rows="8" placeholder="https://…&#10;https://…"></textarea>
+      <div class="row">
+        <div><label>Category</label><select id="f_bulkcat"></select></div>
+        <div><label>Want level (optional)</label><input type="number" id="f_bulkwant" min="0" max="5"></div>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="saveBulk">Add all</button>
+        <button class="btn cancel">Cancel</button>
+      </div>
+      <a href="#" class="modelink" id="toSingle">← One link at a time</a>
+      <div id="bulkres" class="bulkres"></div>
+    </div>
+
+    <div id="addmsg" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+let DATA = { items: [], categories: [], fx: {} };
+let SUGG = { by_category: {} };
+let activeCat = "All";
+let selected = new Set();
+let llmOn = false;
+// Set by publish.py on the shared GitHub Pages copy: view-only, no server API.
+const READONLY = !!window.WISHLIST_READONLY;
+if (READONLY) {
+  document.body.classList.add("ro");
+  document.getElementById("suggestTitle").textContent = "also my style";
+}
+// Owner on the shared site: visit …/#owner once on your phone to show
+// "+ Add links" (…/#guest hides it again). It's only a convenience switch: the
+// button opens a GitHub issue, and the Action only acts on the repo owner's.
+// …/#add=<link> opens it pre-filled (handy from an iOS Shortcut / bookmarklet).
+const REPO = window.WISHLIST_REPO;
+let pendingAdd = null;
+(() => {
+  const h = location.hash;
+  if (!READONLY || !h) return;
+  if (h === "#owner" || h.startsWith("#add=")) localStorage.setItem("wishlist-owner", "1");
+  if (h === "#guest") localStorage.removeItem("wishlist-owner");
+  if (h.startsWith("#add=")) pendingAdd = decodeURIComponent(h.slice(5));
+  history.replaceState(null, "", location.pathname + location.search);
+})();
+if (READONLY && REPO && localStorage.getItem("wishlist-owner")) document.body.classList.add("owner");
+
+const $ = (s) => document.querySelector(s);
+
+function field(item, ...keys) {
+  for (const k of keys)
+    for (const f in item.fields)
+      if (f.toLowerCase() === k.toLowerCase() && item.fields[f] != null &&
+          String(item.fields[f]).trim() !== "") return item.fields[f];
+  return null;
+}
+function wantLevel(i) { const v = field(i, "How Badly Do I Want It?"); return v == null ? 0 : Number(v) || 0; }
+
+// --- pricing + FX ---
+function nativePrice(item) {
+  if (item.live_price != null) return { value: item.live_price, cur: item.currency || "USD", live: true };
+  const sp = field(item, "Price");
+  if (sp != null) return { value: Number(sp), cur: "USD", live: false };
+  return null;
+}
+function toUSD(value, cur) {
+  if (value == null) return null;
+  if (!cur || cur === "USD") return value;
+  const rate = DATA.fx && DATA.fx.rates ? DATA.fx.rates[cur] : null;
+  return rate ? value / rate : value; // rate = units of cur per 1 USD
+}
+function usdOf(item) { const p = nativePrice(item); return p ? toUSD(p.value, p.cur) : null; }
+function qtyOf(item) { return Math.max(1, (item.colors || []).length); }
+// What it costs to get everything you want of this item (each color counts).
+function costOf(item) { const u = usdOf(item); return u == null ? null : u * qtyOf(item); }
+const money = (n, cur) => {
+  if (n == null) return "—";
+  const sym = cur === "JPY" ? "¥" : cur === "EUR" ? "€" : cur === "GBP" ? "£" : "$";
+  return sym + Number(n).toLocaleString(undefined, { maximumFractionDigits: cur === "JPY" ? 0 : 2 });
+};
+const usd = (n) => n == null ? "—" : "$" + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+function sparkline(history) {
+  if (!history || history.length < 2) return "";
+  const w = 200, h = 22, pad = 2, prices = history.map(p => p.price);
+  const mn = Math.min(...prices), mx = Math.max(...prices), span = mx - mn || 1;
+  const pts = history.map((p, i) => {
+    const x = pad + (i / (history.length - 1)) * (w - 2 * pad);
+    const y = h - pad - ((p.price - mn) / span) * (h - 2 * pad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const col = prices[prices.length - 1] <= prices[0] ? "#4f7a5a" : "#8c2f39";
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%">
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
+}
+function searchUrl(item) {
+  const q = [field(item, "Brand"), field(item, "Name"), field(item, "Color")].filter(Boolean).join(" ");
+  return "https://www.google.com/search?tbm=shop&q=" + encodeURIComponent(q);
+}
+
+function photoSearchUrl(item) {
+  const q = [field(item, "Brand"), field(item, "Name"), field(item, "Color")].filter(Boolean).join(" ");
+  return "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q);
+}
+
+function card(item) {
+  const p = nativePrice(item);
+  const brand = field(item, "Brand") || "";
+  const name = field(item, "Name") || field(item, "Type") || "(unnamed item)";
+  const colors = item.colors || [];
+  const color = colors.length ? colors.map(c => c.name).join(" / ") : field(item, "Color");
+  const size = field(item, "Size") || field(item, "Size (mL)");
+  const swatches = colors.length > 1 ? `<div class="swatches">${colors.map((c, i) =>
+    `<button class="sw ${i === 0 && !item.image ? "on" : ""}" title="${c.name}" data-img="${c.image || ""}">${
+      c.image ? `<img loading="lazy" src="${c.image}" alt="">` : c.name.slice(0, 3)}</button>`).join("")}</div>` : "";
+  const got = isGot(item);
+  const want = wantLevel(item);
+  const isSel = selected.has(item.id);
+
+  let priceHtml;
+  if (p) {
+    const u = toUSD(p.value, p.cur);
+    const n = qtyOf(item);
+    const main = `<span class="price ${p.live && !READONLY ? "live" : ""}" ${p.live ? 'title="Live price from the store"' : ""}>${usd(u)}</span>` +
+      (n > 1 ? `<span class="qty">each · ${n} colors</span>` : "");
+    const native = p.cur !== "USD" ? `<span class="native">${money(p.value, p.cur)}</span>` : "";
+    const note = "";
+    priceHtml = main + native + note;
+  } else priceHtml = READONLY ? "" : `<span class="price-note">no price yet</span>`;
+
+  const hearts = want > 0 ? `<div class="hearts" title="Want level ${want} of 5">${"♥".repeat(Math.min(Math.round(want), 5))}</div>` : "";
+  const mainImg = item.image || (colors.find(c => c.image) || {}).image;
+  const ph = (hidden) => `<div class="noimg"${hidden ? ' style="display:none"' : ""}>${brand || name}</div>`;
+  const img = mainImg
+    ? `<img loading="lazy" src="${mainImg}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display=''">${ph(true)}`
+    : ph(false);
+  const errHtml = item.fetch_error && !mainImg ? `<div class="err">store blocks photo fetch</div>` : "";
+  const gone = isGone(item);
+  const open = item.url && !gone ? `<a class="shop" href="${item.url}" target="_blank" rel="noopener">Shop</a>`
+    : `<a class="shop" href="${searchUrl(item)}" target="_blank" rel="noopener">Find it</a>`;
+  const goneNote = gone ? `<div class="gonenote">${READONLY ? "original link's gone — search for it" : "link doesn't open the item anymore"}</div>` : "";
+  const linkToggle = item.url
+    ? `<button class="tlink linkflag" data-id="${item.id}" title="${gone ? "The link works after all" : "This link doesn't open the item"}">${gone ? "Link works" : "Link's gone"}</button>` : "";
+  const find = `<a class="tlink owner-only" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
+  const findPhoto = !mainImg && !READONLY ? `<a class="tlink" href="${photoSearchUrl(item)}" target="_blank" rel="noopener"
+    title="Opens image search; copy a photo and drop or paste it onto this card">Find a photo</a>` : "";
+  const edit = `<button class="tlink gotit ${got ? "on" : ""}" data-id="${item.id}" title="${got ? "Mark as still wanted" : "I bought this"}">${got ? "Got it ✓" : "Got it?"}</button>` +
+    `<button class="tlink edit" data-id="${item.id}">Edit</button>` + findPhoto + linkToggle +
+    `<button class="tlink del" data-id="${item.id}">Delete</button>`;
+  const badge = activeCat === "All" && !READONLY ? `<span class="badge">${catLabel(item.category)}</span>` : "";
+
+  const addPhoto = !mainImg && !READONLY ? `<span class="addphoto">drop a photo here</span>` : "";
+  return `<div class="card ${got ? "got" : ""} ${gone ? "gone" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
+    <div class="thumb" data-id="${item.id}">${img}${badge}${addPhoto}${got ? `<span class="stamp">Got it</span>` : ""}
+      <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Add to total"></div>
+    <div class="body">
+      ${brand ? `<div class="brand">${brand}</div>` : ""}
+      <div class="name">${name}</div>
+      ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
+      ${swatches}
+      <div class="pricerow">${priceHtml}</div>
+      ${READONLY ? "" : sparkline(item.history)}${hearts}${goneNote}${READONLY || gone ? "" : errHtml}
+      <div class="actions">${open}${find}</div>
+      <div class="actions owner-only">${edit}</div>
+    </div></div>`;
+}
+
+function visibleItems() {
+  const q = $("#search").value.trim().toLowerCase();
+  let items = DATA.items.slice();
+  if (activeCat !== "All") items = items.filter(i => i.category === activeCat);
+  if ($("#hideGot").checked) items = items.filter(i => !isGot(i));
+  if ($("#onlyLive").checked) items = items.filter(i => i.live_price != null);
+  if ($("#needPhoto").checked) items = items.filter(i => !hasPhoto(i));
+  if (q) items = items.filter(i => JSON.stringify(i.fields).toLowerCase().includes(q));
+  const sort = $("#sort").value;
+  items.sort((a, b) => {
+    if (isGot(a) !== isGot(b)) return isGot(a) ? 1 : -1;   // bought items last
+    if (isGone(a) !== isGone(b)) return isGone(a) ? 1 : -1; // dead links next-to-last
+    if (sort === "name") return String(field(a,"Name")||"").localeCompare(String(field(b,"Name")||""));
+    if (sort === "want") return wantLevel(b) - wantLevel(a);
+    const pa = usdOf(a), pb = usdOf(b);
+    if (pa == null) return 1; if (pb == null) return -1;
+    return sort === "price-asc" ? pa - pb : pb - pa;
+  });
+  return items;
+}
+
+function render() {
+  const items = visibleItems();
+  $("#grid").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">nothing here yet</div>`;
+  // category total (cost to own everything shown)
+  const tot = items.reduce((s, i) => s + (costOf(i) || 0), 0);
+  const priced = items.filter(i => usdOf(i) != null).length;
+  $("#cattotal").innerHTML =
+    (READONLY ? `${items.length} pieces` + (activeCat !== "All" ? ` in ${activeCat}` : "")
+              : `Everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> ` +
+                `<span style="opacity:.7">(${priced}/${items.length} priced)</span>`);
+  $("#foot").textContent = READONLY ? "♥" : `showing ${items.length} of ${DATA.items.length}`;
+  renderSuggestions();
+  updateSelbar();
+}
+
+// Display name for a category tab (the sheet's tab names stay as-is).
+function catLabel(c) { return c.replace(/^misc\s*/i, "") || c; }
+function buildTabs() {
+  const counts = {}; DATA.items.forEach(i => counts[i.category] = (counts[i.category]||0)+1);
+  const cats = ["All", ...DATA.categories.filter(c => counts[c])];
+  $("#tabs").innerHTML = cats.map(c => {
+    const n = c === "All" ? DATA.items.length : (counts[c]||0);
+    return `<button class="tab ${c===activeCat?"active":""}" data-cat="${c}">${catLabel(c)}<span class="count">${n}</span></button>`;
+  }).join("");
+  $("#tabs").querySelectorAll(".tab").forEach(t =>
+    t.onclick = () => { activeCat = t.dataset.cat; buildTabs(); render(); });
+}
+
+// --- selection ---
+function updateSelbar() {
+  const ids = [...selected];
+  const items = DATA.items.filter(i => selected.has(i.id));
+  const tot = items.reduce((s, i) => s + (costOf(i) || 0), 0);
+  $("#selcount").textContent = ids.length;
+  $("#seltot").textContent = usd(tot);
+  $("#selbar").classList.toggle("show", ids.length > 0);
+}
+document.addEventListener("change", (e) => {
+  if (e.target.classList.contains("pick")) {
+    const id = Number(e.target.dataset.id);
+    if (e.target.checked) selected.add(id); else selected.delete(id);
+    const card = e.target.closest(".card"); if (card) card.classList.toggle("sel", e.target.checked);
+    updateSelbar();
+  }
+});
+$("#clearsel").onclick = () => { selected.clear(); render(); };
+
+// --- suggestions ---
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+let suggShown = { sig: null, items: [] };
+function renderSuggestions(list, force = false) {
+  const cat = activeCat;
+  const have = new Set(DATA.items.map(i => ((field(i, "Brand") || "") + "|" + (field(i, "Name") || "")).toLowerCase()));
+  const onList = s => have.has(((s.brand || "") + "|" + (s.name || "")).toLowerCase());
+  let items = list;
+  if (!items) {
+    // A fresh random handful every time, skipping things already on the list.
+    // (Kept steady while typing a search; reshuffled on load, category change, add/delete, or Refresh.)
+    const sig = cat + "|" + DATA.items.length;
+    if (!force && suggShown.sig === sig) items = suggShown.items;
+    else {
+      const pool = [];
+      Object.entries(SUGG.by_category || {}).forEach(([c, arr]) => {
+        if (cat === "All" || c === cat) pool.push(...arr.map(s => ({ ...s, cat: c })));
+      });
+      const fresh = pool.filter(s => !onList(s));
+      // On Refresh, show ones you weren't just looking at (when there are enough).
+      const seen = new Set(suggShown.items.map(s => s.brand + "|" + s.name));
+      const unseen = fresh.filter(s => !seen.has(s.brand + "|" + s.name));
+      items = shuffle(force && unseen.length >= 6 ? unseen : fresh).slice(0, 6);
+      suggShown = { sig, items };
+    }
+  }
+  if (!items.length) {
+    $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">No suggestions for this category yet.</div>`;
+    return;
+  }
+  $("#scards").innerHTML = items.map(s => `
+    <div class="scard">
+      <div class="sb">${s.brand || ""}</div>
+      <div class="sn">${s.name || ""}</div>
+      <div class="sw">${s.why || ""}</div>
+      <a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(s.search || (s.brand+" "+s.name))}" target="_blank" rel="noopener">Search →</a>
+      <button class="sadd owner-only" data-brand="${s.brand || ""}" data-name="${s.name || ""}" data-cat="${s.cat || ""}"
+        ${onList(s) ? "disabled>On your list" : ">+ Add to wishlist"}</button>
+    </div>`).join("");
+  $("#scards").querySelectorAll(".sadd:not(:disabled)").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Adding…";
+    const r = await fetch("/api/add", { method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ Brand: b.dataset.brand, Name: b.dataset.name, category: b.dataset.cat || "added" }) })
+      .then(x => x.json()).catch(e => ({ ok: false, error: String(e) }));
+    if (r.ok) await load(); else { b.disabled = false; b.textContent = "+ Add to wishlist"; alert("Couldn't add: " + (r.error || "unknown error")); }
+  });
+}
+$("#regen").onclick = async () => {
+  if (!llmOn) { renderSuggestions(null, true); return; }   // no API key: just reshuffle the picks
+  $("#scards").innerHTML = `<div style="color:var(--muted)">Asking Claude…</div>`;
+  const r = await fetch("/api/suggest", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ category: activeCat === "All" ? null : activeCat }) }).then(r => r.json());
+  if (r.available && r.suggestions) renderSuggestions(r.suggestions);
+  else { $("#scards").innerHTML = `<div style="color:var(--warn)">Couldn't generate (${r.error||"unavailable"}). Showing curated picks.</div>`;
+    setTimeout(() => renderSuggestions(), 2500); }
+};
+
+// --- add / edit item modal ---
+let editKey = null;  // null = add mode; otherwise edit an existing item
+const FORM_IDS = ["f_brand","f_name","f_color","f_size","f_price","f_want","f_url","f_imgurl","f_newcat"];
+
+function catOptions(selected, extra = "") {
+  return extra + DATA.categories.map(c => `<option ${c===selected?"selected":""}>${c}</option>`).join("") +
+    `<option value="__new">+ new category…</option>`;
+}
+// Colors picked in the form: [{name, image, url, price, available, selected, image_data?}]
+let formColors = [];
+function renderChips() {
+  const hint = formColors.length
+    ? `— tap to pick (${formColors.filter(c => c.selected).length} of ${formColors.length} picked)` : "— paste a link to load them, or add by hand";
+  $("#colorsHint").textContent = hint;
+  $("#colorChips").innerHTML = formColors.map((c, i) => `
+    <button type="button" class="chip ${c.selected ? "on" : ""}" data-i="${i}" title="${c.name}">
+      ${c.manual ? `<span class="rm" data-rm="${i}" title="Remove">✕</span>` : ""}
+      <div class="ci">${c.image || c.image_data ? `<img src="${c.image_data || c.image}" alt="">` : "🎨"}</div>
+      <div class="cn">${c.name}</div>
+      ${c.available === false ? `<div class="so">sold out</div>` : ""}
+      <span class="cp" data-photo="${i}" title="Upload, or drag a photo onto this color">${c.image || c.image_data ? "change photo" : "+ photo"}</span>
+    </button>`).join("");
+}
+function mergeColors(variants, currentColor) {
+  const have = new Map(formColors.map(c => [c.name.toLowerCase(), c]));
+  for (const v of variants || []) {
+    const k = (v.color || "").toLowerCase();
+    if (!k) continue;
+    const c = have.get(k);
+    if (c) { c.image = c.image || v.image; c.url = c.url || v.url; c.available = v.available; c.price = v.price; }
+    else {
+      const n = { name: v.color, image: v.image, url: v.url, price: v.price, available: v.available,
+                  selected: !!currentColor && k === currentColor.toLowerCase() };
+      formColors.push(n); have.set(k, n);
+    }
+  }
+  renderChips();
+}
+// Give any color its own photo: tap "+ photo", or drag an image (file or from another tab) onto the chip.
+let chipTarget = null;
+async function setChipPhoto(i, file, url) {
+  const c = formColors[i]; if (!c) return;
+  if (file) { c.image_data = await fileToDataUrl(file); c.image = null; }
+  else if (url) { c.image = url; c.image_data = null; }
+  c.selected = true; setPreview(c.image_data || c.image); renderChips();
+}
+$("#chipFile").onchange = async () => {
+  const f = $("#chipFile").files[0]; if (f && chipTarget != null) await setChipPhoto(chipTarget, f);
+  $("#chipFile").value = "";
+};
+$("#colorChips").addEventListener("dragover", (e) => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  e.preventDefault(); e.stopPropagation(); chip.classList.add("drop");
+});
+$("#colorChips").addEventListener("dragleave", (e) => { const chip = e.target.closest(".chip"); if (chip) chip.classList.remove("drop"); });
+$("#colorChips").addEventListener("drop", async (e) => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  e.preventDefault(); e.stopPropagation(); chip.classList.remove("drop");
+  const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith("image/"));
+  const url = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim();
+  await setChipPhoto(Number(chip.dataset.i), f, !f && /^https?:/.test(url) ? url : null);
+});
+$("#colorChips").addEventListener("click", (e) => {
+  const ph = e.target.closest("[data-photo]");
+  if (ph) { e.stopPropagation(); chipTarget = Number(ph.dataset.photo); $("#chipFile").click(); return; }
+  const rm = e.target.closest("[data-rm]");
+  if (rm) { formColors.splice(Number(rm.dataset.rm), 1); renderChips(); return; }
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  const c = formColors[Number(chip.dataset.i)]; c.selected = !c.selected;
+  if (c.selected && (c.image || c.image_data) && !$("#f_imgfile").files.length) setPreview(c.image_data || c.image);
+  renderChips();
+});
+$("#nc_add").onclick = async (e) => {
+  e.preventDefault();
+  const name = $("#nc_name").value.trim(); if (!name) { $("#nc_name").focus(); return; }
+  const file = $("#nc_file").files[0];
+  formColors.push({ name, image: $("#nc_img").value.trim() || null, selected: true, manual: true,
+                    image_data: file ? await fileToDataUrl(file) : null });
+  $("#nc_name").value = ""; $("#nc_img").value = ""; $("#nc_file").value = "";
+  renderChips();
+};
+$("#nc_name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#nc_add").click(); });
+$("#findColors").onclick = (e) => { e.preventDefault(); fetchLink(); };
+
+function resetForm() {
+  FORM_IDS.forEach(i => $("#"+i).value = "");
+  $("#f_imgfile").value = ""; $("#addmsg").textContent = "";
+  $("#parsemsg").textContent = ""; $("#parsemsg").className = "parsemsg";
+  $("#f_newcat").hidden = true;
+  setPreview(null);
+  formColors = []; renderChips();
+  pastedImage = null; $("#f_preview").removeAttribute("src");
+}
+function setPreview(src) {
+  $("#previewWrap").hidden = !src;
+  if (src) $("#f_preview").src = src;
+}
+function showMode(bulk) {
+  $("#singleMode").hidden = bulk; $("#bulkMode").hidden = !bulk;
+  $("#modalTitle").textContent = bulk ? "Add many links" : (editKey ? "Edit item" : "Add an item");
+}
+function openModal() {
+  editKey = null;
+  $("#saveAdd").textContent = "Add to wishlist";
+  $("#toBulk").hidden = false;
+  resetForm();
+  $("#f_category").innerHTML = catOptions(activeCat !== "All" ? activeCat : null);
+  $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
+  $("#f_bulk").value = ""; $("#bulkres").innerHTML = "";
+  showMode(false);
+  renderSizeHint();
+  $("#overlay").classList.add("show");
+  setTimeout(() => $("#f_url").focus(), 50);
+}
+function openEdit(item) {
+  editKey = item.key;
+  $("#saveAdd").textContent = "Save changes";
+  $("#toBulk").hidden = true;
+  resetForm();
+  $("#f_category").innerHTML = catOptions(item.category);
+  $("#f_brand").value = field(item, "Brand") || "";
+  $("#f_name").value = field(item, "Name") || field(item, "Type") || "";
+  $("#f_color").value = field(item, "Color") || "";
+  $("#f_size").value = field(item, "Size") || "";
+  $("#f_price").value = field(item, "Price") || "";
+  $("#f_want").value = wantLevel(item) || "";
+  $("#f_url").value = item.url || "";
+  setPreview(item.image || (item.colors || []).map(c => c.image).find(Boolean));
+  renderSizeHint();
+  formColors = (item.colors || []).map(c => ({ ...c, selected: true, manual: true }));
+  // Only a typed "Color" (e.g. "Rose Tint, Avery Fern")? Turn it into chips you can give photos.
+  if (!formColors.length && field(item, "Color"))
+    formColors = String(field(item, "Color")).split(/\s*(?:,|\/|&|\band\b)\s*/i).filter(Boolean)
+      .map((name, i) => ({ name, image: i === 0 ? item.image || null : null, selected: true, manual: true }));
+  renderChips();
+  showMode(false);
+  $("#overlay").classList.add("show");
+}
+$("#openAdd").onclick = openModal;
+document.querySelectorAll(".modal .cancel").forEach(b => b.onclick = () => $("#overlay").classList.remove("show"));
+$("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").classList.remove("show"); };
+$("#toBulk").onclick = (e) => { e.preventDefault(); showMode(true); $("#f_bulk").focus(); };
+$("#toSingle").onclick = (e) => { e.preventDefault(); showMode(false); };
+$("#f_category").onchange = () => { $("#f_newcat").hidden = $("#f_category").value !== "__new"; };
+$("#f_imgurl").oninput = () => setPreview($("#f_imgurl").value || null);
+$("#f_imgfile").onchange = async () => { const f = $("#f_imgfile").files[0]; if (f) setPreview(await fileToDataUrl(f)); };
+
+document.addEventListener("click", (e) => {
+  const sw = e.target.closest(".sw");
+  if (sw) {
+    const card = sw.closest(".card"), img = card.querySelector(".thumb img");
+    card.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x === sw));
+    if (sw.dataset.img) {
+      if (img) { img.src = sw.dataset.img; img.style.display = ""; }
+      else card.querySelector(".thumb").insertAdjacentHTML("afterbegin", `<img src="${sw.dataset.img}" alt="">`);
+      const ph = card.querySelector(".thumb .noimg"); if (ph) ph.style.display = "none";
+    }
+    return;
+  }
+  const b = e.target.closest(".edit");
+  if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
+  const lf = e.target.closest(".linkflag");
+  if (lf) { const it = DATA.items.find(i => i.id === Number(lf.dataset.id)); if (it) saveEdit(it, { link_status: isGone(it) ? "ok" : "gone" }); }
+  const g = e.target.closest(".gotit");
+  if (g) { const it = DATA.items.find(i => i.id === Number(g.dataset.id)); if (it) toggleGot(it); }
+  const d = e.target.closest(".del");
+  if (d) { const it = DATA.items.find(i => i.id === Number(d.dataset.id)); if (it) deleteItem(it); }
+});
+
+// Mark bought / not bought. Bought items stay here (faded, sorted last) but are
+// left off the shared site so nobody gifts a dupe.
+function isGone(item) { return item.link_status === "gone"; }
+function hasPhoto(item) { return !!(item.image || (item.colors || []).some(c => c.image)); }
+function isGot(item) { return String(field(item, "Got it?")).toLowerCase() === "true"; }
+async function saveEdit(item, changes) {
+  const r = await fetch("/api/edit", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ key: item.key, ...changes }) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) await load(); else alert("Couldn't save: " + (r.error || "unknown error"));
+}
+
+// Drop an image file onto a card's photo area to set its photo.
+if (!READONLY) {
+  document.addEventListener("dragover", (e) => {
+    const t = e.target.closest(".thumb[data-id]"); if (!t) return;
+    e.preventDefault(); document.querySelectorAll(".thumb.drop").forEach(x => x !== t && x.classList.remove("drop"));
+    t.classList.add("drop");
+  });
+  document.addEventListener("dragleave", (e) => { const t = e.target.closest(".thumb"); if (t) t.classList.remove("drop"); });
+  document.addEventListener("drop", async (e) => {
+    const t = e.target.closest(".thumb[data-id]"); if (!t) return;
+    e.preventDefault(); t.classList.remove("drop");
+    const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith("image/"));
+    const it = DATA.items.find(i => i.id === Number(t.dataset.id));
+    if (f && it) saveEdit(it, { image_data: await fileToDataUrl(f) });
+  });
+}
+
+async function toggleGot(item) {
+  const r = await fetch("/api/edit", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ key: item.key, "Got it?": !isGot(item) }) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) await load(); else alert("Couldn't update: " + (r.error || "unknown error"));
+}
+
+async function deleteItem(item) {
+  const label = [field(item, "Brand"), field(item, "Name") || field(item, "Type")].filter(Boolean).join(" ") || "this item";
+  if (!confirm(`Delete ${label} from your wishlist?`)) return;
+  const r = await fetch("/api/delete", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ key: item.key }) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) await load(); else alert("Couldn't delete: " + (r.error || "unknown error"));
+}
+
+// Read a product link and pre-fill the form. In edit mode only empty fields are filled.
+let lastParsed = null;
+async function fetchLink() {
+  const url = $("#f_url").value.trim();
+  if (!/^https?:\/\//.test(url)) return;
+  const msg = $("#parsemsg");
+  msg.className = "parsemsg"; msg.textContent = "Reading the product page…";
+  $("#fetchBtn").disabled = true;
+  const r = await fetch("/api/parse", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ url }) }).then(r => r.json()).catch(() => ({ ok: false, error: "server unreachable" }));
+  $("#fetchBtn").disabled = false;
+  if (!r.ok) { msg.className = "parsemsg warn"; msg.textContent = r.error || "Couldn't read that link."; return; }
+  lastParsed = r;
+  const put = (id, v) => { if (v == null || v === "") return; if (editKey && $("#"+id).value) return; $("#"+id).value = v; };
+  put("f_brand", r.brand); put("f_name", r.name); put("f_color", r.color);
+  if (r.currency === "USD") put("f_price", r.price);
+  if (r.image && !(editKey && $("#f_imgurl").value)) { $("#f_imgurl").value = r.image; setPreview(r.image); }
+  if (!editKey && r.category_guess) $("#f_category").value = r.category_guess;
+  if (r.size_guess) put("f_size", r.size_guess);
+  renderSizeHint();
+  // Pre-pick the color the link points at (in edit mode, only if nothing is picked yet).
+  mergeColors(r.variants, editKey && formColors.some(c => c.selected) ? null : r.color);
+  const priceNote = r.price != null && r.currency !== "USD" ? ` Price is ${r.currency} ${r.price} — live price will convert it.` : "";
+  msg.className = "parsemsg " + (r.blocked ? "warn" : "good");
+  const nColors = (r.variants || []).length;
+  msg.textContent = (r.blocked ? "⚠ " : "✓ ") + r.note + priceNote +
+    (nColors > 1 ? ` Found ${nColors} colors — pick the ones you want.` : "") + " Set category + want level.";
+}
+$("#fetchBtn").onclick = fetchLink;
+$("#f_url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
+$("#f_url").addEventListener("paste", () => setTimeout(fetchLink, 0));
+
+// A pasted / dropped photo for the open form (wins over the URL field).
+let pastedImage = null;
+async function usePhotoFile(f) {
+  if (!f || !f.type.startsWith("image/")) return false;
+  pastedImage = await fileToDataUrl(f); setPreview(pastedImage);
+  $("#addmsg").textContent = "Photo added — save to keep it.";
+  return true;
+}
+document.addEventListener("paste", async (e) => {
+  if (!$("#overlay").classList.contains("show") || $("#singleMode").hidden) return;
+  const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile();
+  if (f) { e.preventDefault(); await usePhotoFile(f); }
+});
+$(".modal").addEventListener("dragover", (e) => { e.preventDefault(); $("#previewWrap").classList.add("drop"); $("#previewWrap").hidden = false; });
+$(".modal").addEventListener("dragleave", (e) => { if (!e.relatedTarget || !$(".modal").contains(e.relatedTarget)) { $("#previewWrap").classList.remove("drop"); if (!$("#f_preview").getAttribute("src")) $("#previewWrap").hidden = true; } });
+$(".modal").addEventListener("drop", async (e) => {
+  e.preventDefault(); $("#previewWrap").classList.remove("drop");
+  await usePhotoFile([...(e.dataTransfer.files || [])][0]);
+});
+
+function fileToDataUrl(file) {
+  return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+}
+function chosenCategory() {
+  const v = $("#f_category").value;
+  return v === "__new" ? ($("#f_newcat").value.trim() || "added") : v;
+}
+$("#saveAdd").onclick = async () => {
+  const payload = {
+    category: chosenCategory(),
+    Brand: $("#f_brand").value, Name: $("#f_name").value,
+    Color: $("#f_color").value, Size: $("#f_size").value,
+    Price: $("#f_price").value || null,
+    "How Badly Do I Want It?": $("#f_want").value || null,
+    url: $("#f_url").value || null,
+    image_url: $("#f_imgurl").value || null,
+  };
+  const file = $("#f_imgfile").files[0];
+  if (file) payload.image_data = await fileToDataUrl(file);
+  else if (pastedImage) payload.image_data = pastedImage;
+  const picked = formColors.filter(c => c.selected);
+  payload.colors = picked.map(c => ({ name: c.name, image: c.image || null, url: c.url || null,
+                                      image_data: c.image_data || null }));
+  if (picked.length === 1 && !payload.Color) payload.Color = picked[0].name;
+  if (picked.length > 1) payload.Color = picked.map(c => c.name).join(", ");
+  const editing = editKey != null;
+  if (editing) payload.key = editKey;
+  $("#addmsg").textContent = editing ? "Saving changes + refreshing…" : "Saving + fetching photo/price…";
+  const r = await fetch(editing ? "/api/edit" : "/api/add",
+    { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) })
+    .then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) { $("#overlay").classList.remove("show"); await load(); }
+  else $("#addmsg").textContent = "Couldn't save: " + (r.error || "unknown error");
+};
+
+function openRemoteAdd(prefill) {
+  $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
+  $("#f_bulk").value = prefill || ""; $("#bulkres").innerHTML = "";
+  $("#f_bulkwant").value = "";
+  showMode(true);
+  $("#modalTitle").textContent = "Add links";
+  $("#toSingle").style.display = "none";
+  $("#saveBulk").textContent = "Send to GitHub ↗";
+  $("#addmsg").textContent = "Opens a pre-filled GitHub issue — tap Create there. A GitHub Action adds " +
+    "the links and updates this page in a few minutes.";
+  $("#overlay").classList.add("show");
+  setTimeout(() => $("#f_bulk").focus(), 50);
+}
+$("#remoteAdd").onclick = () => openRemoteAdd();
+
+$("#saveBulk").onclick = async () => {
+  const urls = $("#f_bulk").value.match(/https?:\/\/\S+/g) || [];
+  if (!urls.length) { $("#addmsg").textContent = "No links found in that text."; return; }
+  let category = $("#f_bulkcat").value;
+  if (category === "__new") category = prompt("New category name:") || "";
+  if (READONLY) {   // shared site: hand the links to the GitHub Action via an issue
+    const q = new URLSearchParams({ template: "add-links.yml",
+      title: `Add links (${urls.length})`, links: urls.join("\n") });
+    if (category) q.set("category", category);
+    if ($("#f_bulkwant").value) q.set("want", $("#f_bulkwant").value);
+    const url = `https://github.com/${REPO}/issues/new?${q}`;
+    $("#overlay").classList.remove("show");
+    location.href = url;   // same tab: reliable on phones (no popup blocker)
+    return;
+  }
+  $("#addmsg").textContent = `Reading ${urls.length} link${urls.length > 1 ? "s" : ""}… (a few seconds each)`;
+  $("#saveBulk").disabled = true;
+  const r = await fetch("/api/add-links", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ urls, category, want: $("#f_bulkwant").value || null }) })
+    .then(r => r.json()).catch(() => ({ ok: false, error: "server unreachable" }));
+  $("#saveBulk").disabled = false;
+  if (!r.ok) { $("#addmsg").textContent = "Couldn't add: " + (r.error || "unknown error"); return; }
+  const added = r.results.filter(x => x.ok).length;
+  $("#addmsg").textContent = `Added ${added} of ${r.results.length}. Fix anything with ✎ Edit.`;
+  $("#bulkres").innerHTML = r.results.map(x => x.ok
+    ? `<div>✓ <b>${x.label || x.url}</b> → ${x.category}${x.blocked ? ' <span class="bad">(store blocked — guessed from link)</span>' : ""}</div>`
+    : `<div class="bad">✗ ${x.url.slice(0, 60)}… — ${x.error}</div>`).join("");
+  $("#f_bulk").value = "";
+  await load();
+};
+
+// --- learned sizes ---
+function sizeRows(cat) { return (DATA.sizes || {})[cat] || []; }
+function renderMySizes() {
+  const parts = Object.entries(DATA.sizes || {})
+    .filter(([cat]) => DATA.items.some(i => i.category === cat))
+    .map(([cat, rows]) => `<span><span class="k">${catLabel(cat)}</span>${rows.map(r => `<b>${r.label}</b>`).join(" · ")}</span>`);
+  $("#mysizes").innerHTML = parts.length ? `<span class="k" style="margin:0">my sizes —</span>` + parts.join("") : "";
+}
+function renderSizeHint() {
+  const rows = sizeRows(chosenCategory());
+  $("#sizehint").innerHTML = rows.length
+    ? `usually ${rows.map(r => `<button type="button" data-size="${r.value.split("–")[0]}">${r.label}</button>`).join("")}` : "";
+}
+$("#sizehint").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-size]"); if (b) $("#f_size").value = b.dataset.size;
+});
+$("#f_category").addEventListener("change", renderSizeHint);
+
+// --- load ---
+async function load() {
+  DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
+  try { SUGG = await fetch("suggestions.json?_=" + Date.now()).then(r => r.json()); } catch(e) {}
+  if (!READONLY) {
+    try { const st = await fetch("/api/status").then(r => r.json()); llmOn = st.llm; watchPublish(st); } catch(e) { llmOn = false; }
+  }
+  const live = DATA.items.filter(i => i.live_price != null).length;
+  const withImg = DATA.items.filter(i => i.image || (i.colors || []).some(c => c.image)).length;
+  const fxNote = DATA.fx && DATA.fx.rates ? `· FX live` : "";
+  const when = new Date(DATA.published || DATA.generated).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  $("#summary").innerHTML = READONLY
+    ? `updated ${when}` +
+      (DATA.items.some(i => (i.colors || []).length > 1) ? ` · tap the little dots to see each color` : "")
+    : `${DATA.items.length} items · ${withImg} photos · ${live} live-priced ${fxNote} · ` +
+      `updated ${new Date(DATA.generated).toLocaleString()}`;
+  selected.clear();
+  const missing = DATA.items.filter(i => !hasPhoto(i)).length;
+  $("#needPhotoLbl").textContent = `Missing photos (${missing})`;
+  buildTabs(); renderMySizes(); render();
+  if (pendingAdd && document.body.classList.contains("owner")) { openRemoteAdd(pendingAdd); pendingAdd = null; }
+}
+
+// Changes you make here are pushed to the shared site automatically ~20s later.
+let pubWatch = null;
+function watchPublish(st) {
+  const msg = $("#pubmsg");
+  if (!st || !st.autopublish) return;
+  const p = st.publish || {};
+  if (p.pending) {
+    msg.textContent = "Saved. Updating your shared site…";
+    clearTimeout(pubWatch);
+    pubWatch = setTimeout(async () => {
+      try { watchPublish(await fetch("/api/status").then(r => r.json())); } catch(e) {}
+    }, 4000);
+  } else if (p.error) msg.textContent = "Couldn't update the shared site: " + p.error;
+  else if (p.last && msg.textContent.startsWith("Saved."))
+    msg.textContent = "Shared site updated. Your friend will see it within a minute or two.";
+}
+
+$("#publish").onclick = async () => {
+  const msg = $("#pubmsg");
+  msg.textContent = "Publishing the read-only site…";
+  $("#publish").disabled = true;
+  const r = await fetch("/api/publish", { method: "POST" }).then(r => r.json())
+    .catch(() => ({ ok: false, error: "server unreachable" }));
+  $("#publish").disabled = false;
+  msg.innerHTML = r.ok
+    ? `Published ${r.items} items → <a href="${r.url}" target="_blank" rel="noopener">${r.url}</a> (takes a minute to update)` +
+      (r.note ? ` · ${r.note}` : "")
+    : `Couldn't publish: ${r.error || "unknown error"}`;
+};
+
+["#search","#sort","#hideGot","#onlyLive","#needPhoto"].forEach(s =>
+  document.addEventListener("input", (e) => { if (e.target.closest(s)) render(); }));
+
+load().then(syncFromRepo)
+  .catch(() => $("#summary").textContent = "Could not load data.json — start the server with ./run.sh");
+
+// Local app with sync set up: pick up links added from the phone (sync.py).
+async function syncFromRepo() {
+  if (READONLY) return;
+  const r = await fetch("/api/sync", { method: "POST" }).then(r => r.json()).catch(() => null);
+  if (r && r.changed) await load();
+  else if (r && r.enabled && !r.ok) $("#pubmsg").textContent = "Couldn't sync with your data repo: " + r.error;
+}
+</script>
+</body>
+</html>
