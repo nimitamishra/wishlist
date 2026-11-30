@@ -31,6 +31,54 @@
         "name": "Corset Mini Dress",
         "why": "Corset-top-meets-mini, like the Outcast Elvira set and your Tiger Mist / Edikted minis.",
         "search": "House of CB corset mini dress"
+      },
+      {
+        "brand": "Reformation",
+        "name": "Wilson Low Rise Baggy Jean",
+        "why": "Another low-rise baggy wash next to the Edikted Raelynns.",
+        "search": "Reformation Wilson Low Rise Baggy Jean"
+      },
+      {
+        "brand": "Aritzia",
+        "name": "Babaton Sculpt Knit Tube Top",
+        "why": "Close cousin of the Contour tube top you saved.",
+        "search": "Aritzia Babaton Sculpt Knit Tube Top"
+      },
+      {
+        "brand": "Moncler",
+        "name": "Maya Short Down Jacket",
+        "why": "Classic shiny Moncler puffer to go with your Igelle and Bessettes picks.",
+        "search": "Moncler Maya Short Down Jacket"
+      },
+      {
+        "brand": "Mango",
+        "name": "Belted Cotton Trench",
+        "why": "A cheaper trench option next to the Ralph Lauren ones.",
+        "search": "Mango Belted Cotton Trench"
+      },
+      {
+        "brand": "Skims",
+        "name": "Soft Lounge Long Slip Dress",
+        "why": "Body-skimming like your Lioness and Tiger Mist dresses.",
+        "search": "Skims Soft Lounge Long Slip Dress"
+      },
+      {
+        "brand": "Oak + Fort",
+        "name": "Wide Leg Trouser",
+        "why": "Goes with the Oak + Fort suiting skort and contour jacket.",
+        "search": "Oak + Fort Wide Leg Trouser"
+      },
+      {
+        "brand": "Arc'teryx",
+        "name": "Thorium Hoody",
+        "why": "A sleeker puffer next to the Nuptse.",
+        "search": "Arc'teryx Thorium Hoody"
+      },
+      {
+        "brand": "Brandy Melville",
+        "name": "Zip Up Hoodie",
+        "why": "Easy basic in the Aritzia Cozy Sweatfleece lane.",
+        "search": "Brandy Melville Zip Up Hoodie"
       }
     ],
     "shoes": [
@@ -57,6 +105,42 @@
         "name": "Slingback Kitten Heel Pumps",
         "why": "Same brand as your Kyra and Emmy pumps, lower heel for everyday.",
         "search": "Charles & Keith slingback kitten heel pumps"
+      },
+      {
+        "brand": "Onitsuka Tiger",
+        "name": "Mexico 66 SD",
+        "why": "Another colorway of a sneaker you already love.",
+        "search": "Onitsuka Tiger Mexico 66 SD"
+      },
+      {
+        "brand": "Adidas",
+        "name": "Gazelle Indoor",
+        "why": "Same terrace-sneaker vibe as your Sambas.",
+        "search": "Adidas Gazelle Indoor"
+      },
+      {
+        "brand": "Christian Louboutin",
+        "name": "Kate 85 Pump",
+        "why": "The lower-heel version of the Iriza.",
+        "search": "Christian Louboutin Kate 85 Pump"
+      },
+      {
+        "brand": "Sam Edelman",
+        "name": "Hazel Slingback",
+        "why": "Same shape as the Hazel pump you saved, as a slingback.",
+        "search": "Sam Edelman Hazel Slingback"
+      },
+      {
+        "brand": "Mach & Mach",
+        "name": "Double Bow Satin Mule",
+        "why": "The softer sibling of the Strass Bow pumps.",
+        "search": "Mach & Mach Double Bow Satin Mule"
+      },
+      {
+        "brand": "Miu Miu",
+        "name": "Satin Ballerinas",
+        "why": "A Miu Miu flat to go with your Miu Miu sunglasses.",
+        "search": "Miu Miu Satin Ballerinas"
       }
     ],
     "perfumes": [
@@ -89,6 +173,42 @@
         "name": "Vanilla 28",
         "why": "A warmer option next to the Gucci Flora Gorgeous Jasmine.",
         "search": "Kayali Vanilla 28"
+      },
+      {
+        "brand": "Maison Margiela",
+        "name": "Replica Coffee Break",
+        "why": "Cozier member of the Replica line you keep saving.",
+        "search": "Maison Margiela Replica Coffee Break"
+      },
+      {
+        "brand": "Byredo",
+        "name": "Gypsy Water",
+        "why": "Another Byredo to sit next to Mojave Ghost.",
+        "search": "Byredo Gypsy Water"
+      },
+      {
+        "brand": "Diptyque",
+        "name": "Do Son",
+        "why": "Soft florals like your Eau Rose pick.",
+        "search": "Diptyque Do Son"
+      },
+      {
+        "brand": "Glossier",
+        "name": "You",
+        "why": "Skin-scent musk, an easy everyday option.",
+        "search": "Glossier You"
+      },
+      {
+        "brand": "Le Labo",
+        "name": "Santal 33",
+        "why": "Woody and warm like Mojave Ghost.",
+        "search": "Le Labo Santal 33"
+      },
+      {
+        "brand": "Ellis Brooklyn",
+        "name": "Vanilla Milk",
+        "why": "Sweet and soft, near Kayali Vanilla 28.",
+        "search": "Ellis Brooklyn Vanilla Milk"
       }
     ],
     "makeup + skincare": [
@@ -115,6 +235,36 @@
         "name": "Relief Sun: Rice + Probiotics SPF 50",
         "why": "From the K-beauty brands you'd listed (Beauty of Joseon, Round Lab, Dr. Jart).",
         "search": "Beauty of Joseon Relief Sun rice probiotics"
+      },
+      {
+        "brand": "Laneige",
+        "name": "Lip Sleeping Mask",
+        "why": "K-beauty staple next to your Beauty of Joseon and Round Lab picks.",
+        "search": "Laneige Lip Sleeping Mask"
+      },
+      {
+        "brand": "Round Lab",
+        "name": "Dokdo Toner",
+        "why": "From the K-beauty brands you'd listed.",
+        "search": "Round Lab Dokdo Toner"
+      },
+      {
+        "brand": "Dr. Jart+",
+        "name": "Cicapair Color Correcting Treatment",
+        "why": "Dr. Jart was on your original makeup tab.",
+        "search": "Dr. Jart+ Cicapair Color Correcting Treatment"
+      },
+      {
+        "brand": "Charlotte Tilbury",
+        "name": "Pillow Talk Lip Liner",
+        "why": "Goes with the Make Up For Ever Artist pencil.",
+        "search": "Charlotte Tilbury Pillow Talk Lip Liner"
+      },
+      {
+        "brand": "Summer Fridays",
+        "name": "Lip Butter Balm",
+        "why": "An easy everyday lip pick.",
+        "search": "Summer Fridays Lip Butter Balm"
       }
     ],
     "miscaccessories": [
@@ -135,6 +285,36 @@
         "name": "Face Patch Rib Beanie",
         "why": "A dressier take on the Carhartt heart-patch beanie.",
         "search": "Acne Studios face patch rib beanie"
+      },
+      {
+        "brand": "Gentle Monster",
+        "name": "Lang 01",
+        "why": "A specific Gentle Monster frame to pin down that wishlist row.",
+        "search": "Gentle Monster Lang 01"
+      },
+      {
+        "brand": "Miu Miu",
+        "name": "Logo Leather Belt",
+        "why": "Your most-saved accessories brand again.",
+        "search": "Miu Miu Logo Leather Belt"
+      },
+      {
+        "brand": "Carhartt WIP",
+        "name": "Acrylic Watch Hat",
+        "why": "The classic beanie next to the heart-patch one.",
+        "search": "Carhartt WIP Acrylic Watch Hat"
+      },
+      {
+        "brand": "Jacquemus",
+        "name": "Le Chiquito Mini Bag",
+        "why": "A tiny statement bag.",
+        "search": "Jacquemus Le Chiquito Mini Bag"
+      },
+      {
+        "brand": "Dior",
+        "name": "30 Montaigne Mini Bag",
+        "why": "A Dior to go with the DiorPacific sunglasses.",
+        "search": "Dior 30 Montaigne Mini Bag"
       }
     ],
     "cars": [
@@ -173,6 +353,30 @@
         "name": "Urus",
         "why": "Lambo styling you could actually drive daily.",
         "search": "Lamborghini Urus"
+      },
+      {
+        "brand": "Porsche",
+        "name": "Macan Electric",
+        "why": "The Taycan's SUV sibling.",
+        "search": "Porsche Macan Electric"
+      },
+      {
+        "brand": "Rolls-Royce",
+        "name": "Spectre",
+        "why": "Electric luxury coupe.",
+        "search": "Rolls-Royce Spectre"
+      },
+      {
+        "brand": "McLaren",
+        "name": "Artura",
+        "why": "Hybrid supercar, a rival to the Huracán and Temerario.",
+        "search": "McLaren Artura"
+      },
+      {
+        "brand": "Bentley",
+        "name": "Continental GT",
+        "why": "Grand tourer with a softer ride.",
+        "search": "Bentley Continental GT"
       }
     ]
   }

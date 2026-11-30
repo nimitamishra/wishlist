@@ -269,7 +269,7 @@
 
 <div class="suggest" id="suggestWrap">
   <h2><span id="suggestTitle">You might also like</span>
-    <button class="regen owner-only" id="regen">Refresh with Claude</button>
+    <button class="regen" id="regen">Refresh</button>
   </h2>
   <div class="scards" id="scards"></div>
 </div>
@@ -560,20 +560,34 @@ document.addEventListener("change", (e) => {
 $("#clearsel").onclick = () => { selected.clear(); render(); };
 
 // --- suggestions ---
-function renderSuggestions(list) {
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+let suggShown = { sig: null, items: [] };
+function renderSuggestions(list, force = false) {
   const cat = activeCat;
+  const have = new Set(DATA.items.map(i => ((field(i, "Brand") || "") + "|" + (field(i, "Name") || "")).toLowerCase()));
+  const onList = s => have.has(((s.brand || "") + "|" + (s.name || "")).toLowerCase());
   let items = list;
   if (!items) {
-    if (cat === "All") {
-      items = [];
-      Object.entries(SUGG.by_category || {}).forEach(([c, arr]) => items.push(...arr.slice(0, 1).map(s => ({ ...s, cat: c }))));
-    } else items = ((SUGG.by_category || {})[cat] || []).map(s => ({ ...s, cat }));
+    // A fresh random handful every time, skipping things already on the list.
+    // (Kept steady while typing a search; reshuffled on load, category change, add/delete, or Refresh.)
+    const sig = cat + "|" + DATA.items.length;
+    if (!force && suggShown.sig === sig) items = suggShown.items;
+    else {
+      const pool = [];
+      Object.entries(SUGG.by_category || {}).forEach(([c, arr]) => {
+        if (cat === "All" || c === cat) pool.push(...arr.map(s => ({ ...s, cat: c })));
+      });
+      items = shuffle(pool.filter(s => !onList(s))).slice(0, 6);
+      suggShown = { sig, items };
+    }
   }
   if (!items.length) {
     $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">No suggestions for this category yet.</div>`;
     return;
   }
-  const have = new Set(DATA.items.map(i => ((field(i, "Brand") || "") + "|" + (field(i, "Name") || "")).toLowerCase()));
   $("#scards").innerHTML = items.map(s => `
     <div class="scard">
       <div class="sb">${s.brand || ""}</div>
@@ -581,7 +595,7 @@ function renderSuggestions(list) {
       <div class="sw">${s.why || ""}</div>
       <a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(s.search || (s.brand+" "+s.name))}" target="_blank" rel="noopener">Search →</a>
       <button class="sadd owner-only" data-brand="${s.brand || ""}" data-name="${s.name || ""}" data-cat="${s.cat || ""}"
-        ${have.has(((s.brand || "") + "|" + (s.name || "")).toLowerCase()) ? "disabled>On your list" : ">+ Add to wishlist"}</button>
+        ${onList(s) ? "disabled>On your list" : ">+ Add to wishlist"}</button>
     </div>`).join("");
   $("#scards").querySelectorAll(".sadd:not(:disabled)").forEach(b => b.onclick = async () => {
     b.disabled = true; b.textContent = "Adding…";
@@ -592,13 +606,7 @@ function renderSuggestions(list) {
   });
 }
 $("#regen").onclick = async () => {
-  if (!llmOn) {
-    $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">
-      Live suggestions need a Claude API key. Run <code>pip install anthropic</code> and
-      <code>export ANTHROPIC_API_KEY=…</code>, then restart the server. Showing curated picks meanwhile.</div>`;
-    setTimeout(() => renderSuggestions(), 2500);
-    return;
-  }
+  if (!llmOn) { renderSuggestions(null, true); return; }   // no API key: just reshuffle the picks
   $("#scards").innerHTML = `<div style="color:var(--muted)">Asking Claude…</div>`;
   const r = await fetch("/api/suggest", { method: "POST", headers: {"Content-Type":"application/json"},
     body: JSON.stringify({ category: activeCat === "All" ? null : activeCat }) }).then(r => r.json());
