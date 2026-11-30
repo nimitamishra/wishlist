@@ -73,8 +73,28 @@ def _load_json(path, default):
     return default
 
 
+def _has_name(fields):
+    """True if the row has a Name (or Type) — i.e. it's a real item, not a placeholder."""
+    for k, v in fields.items():
+        if str(k).strip().lower() in ("name", "type") and v is not None and str(v).strip():
+            return True
+    return False
+
+
+def is_placeholder(fields, url):
+    """Rows with no name and no link are empty placeholders / sheet total rows.
+
+    A row with a link but no name is kept: the link lets us fill in the name.
+    """
+    return not url and not _has_name(fields)
+
+
 def read_items():
-    """Return a list of item dicts, one per non-empty data row across all tabs."""
+    """Return a list of item dicts, one per real item across all tabs.
+
+    Skips blank rows, placeholder rows (no name + no link) and items deleted
+    in the UI (overrides[key]["deleted"]).
+    """
     wb = openpyxl.load_workbook(XLSX, data_only=True)
     overrides = _load_json(OVERRIDES_FILE, {})  # {key: {fields, url, image}}
     items = []
@@ -116,10 +136,14 @@ def read_items():
             ov = overrides.get(key)
             user_image = None
             if ov:
+                if ov.get("deleted"):
+                    continue
                 fields.update(ov.get("fields", {}))
                 if ov.get("url"):
                     url = ov["url"]
                 user_image = ov.get("image") or None
+            if is_placeholder(fields, url):
+                continue
 
             uid += 1
             items.append(
@@ -142,6 +166,8 @@ def read_items():
         key = f"user#{idx}"
         ov = overrides.get(key)
         if ov:
+            if ov.get("deleted"):
+                continue
             fields.update(ov.get("fields", {}))
             if ov.get("url"):
                 url = ov["url"]
@@ -160,6 +186,13 @@ def read_items():
             }
         )
     return items
+
+
+def sheet_categories():
+    try:
+        return [ws.title for ws in openpyxl.load_workbook(XLSX, read_only=True).worksheets]
+    except Exception:
+        return []
 
 
 def fetch_fx():
@@ -348,7 +381,9 @@ def is_stale(entry):
     return age > datetime.timedelta(hours=STALE_HOURS)
 
 
-def main():
+def main(fetch=True):
+    """Rebuild data.json. fetch=False skips all network calls (used after a
+    delete, where nothing new needs scraping) and keeps the previous FX rates."""
     refresh = "--refresh" in sys.argv
     items = read_items()
     cache = load_cache()
@@ -358,7 +393,7 @@ def main():
     print(f"Read {len(items)} items ({len(linked)} with links) from {XLSX.name}")
 
     fetched = 0
-    for it in linked:
+    for it in (linked if fetch else []):
         url = it["url"]
         entry = cache.get(url, {"history": []})
         if not refresh and not is_stale(entry):
@@ -400,11 +435,13 @@ def main():
         rec["fetch_error"] = c.get("error") if c else None
         out.append(rec)
 
-    fx = fetch_fx()
+    fx = fetch_fx() if fetch else _load_json(DATA_FILE, {}).get("fx", {})
     payload = {
         "generated": datetime.datetime.now().isoformat(timespec="seconds"),
         "items": out,
-        "categories": sorted({it["category"] for it in items}),
+        # Every sheet tab + UI categories, even ones with no items yet, so the
+        # add form can still offer them. The page hides empty tabs.
+        "categories": sorted({it["category"] for it in items} | set(sheet_categories())),
         "fx": fx,
     }
     DATA_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False))

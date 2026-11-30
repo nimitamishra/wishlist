@@ -263,7 +263,8 @@ function card(item) {
   const errHtml = item.fetch_error && !item.image ? `<div class="err">site blocked auto-fetch</div>` : "";
   const open = item.url ? `<a class="btn primary" href="${item.url}" target="_blank" rel="noopener">Open</a>` : "";
   const find = `<a class="btn" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
-  const edit = `<button class="btn edit" data-id="${item.id}">✎ Edit</button>`;
+  const edit = `<button class="btn edit" data-id="${item.id}">✎ Edit</button>` +
+    `<button class="btn del" data-id="${item.id}" title="Delete" style="flex:0 0 44px">🗑</button>`;
 
   return `<div class="card ${got ? "got" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
     <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Select to total">
@@ -313,7 +314,7 @@ function render() {
 
 function buildTabs() {
   const counts = {}; DATA.items.forEach(i => counts[i.category] = (counts[i.category]||0)+1);
-  const cats = ["All", ...DATA.categories];
+  const cats = ["All", ...DATA.categories.filter(c => counts[c])];
   $("#tabs").innerHTML = cats.map(c => {
     const n = c === "All" ? DATA.items.length : (counts[c]||0);
     return `<button class="tab ${c===activeCat?"active":""}" data-cat="${c}">${c}<span class="count">${n}</span></button>`;
@@ -419,7 +420,17 @@ $("#overlay").onclick = (e) => { if (e.target.id === "overlay") $("#overlay").cl
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".edit");
   if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
+  const d = e.target.closest(".del");
+  if (d) { const it = DATA.items.find(i => i.id === Number(d.dataset.id)); if (it) deleteItem(it); }
 });
+
+async function deleteItem(item) {
+  const label = [field(item, "Brand"), field(item, "Name") || field(item, "Type")].filter(Boolean).join(" ") || "this item";
+  if (!confirm(`Delete ${label} from your wishlist?`)) return;
+  const r = await fetch("/api/delete", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ key: item.key }) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) await load(); else alert("Couldn't delete: " + (r.error || "unknown error"));
+}
 
 function fileToDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });

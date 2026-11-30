@@ -4,6 +4,8 @@ Local wishlist server (stdlib only).
 
 Serves the static page plus a small JSON API:
   POST /api/add      add an item from the UI (link and/or uploaded image)
+  POST /api/edit     edit an existing item (stored as an override)
+  POST /api/delete   hide an item (stored as an override; sheet is untouched)
   POST /api/suggest  Claude-powered "you might also like"  (optional)
   POST /api/cheaper  Claude-powered "cheaper elsewhere"    (optional)
   GET  /api/fx       live exchange rates
@@ -43,6 +45,15 @@ def load_user_items():
         except Exception:
             return []
     return []
+
+
+def load_overrides():
+    if OVERRIDES_FILE.exists():
+        try:
+            return json.loads(OVERRIDES_FILE.read_text())
+        except Exception:
+            return {}
+    return {}
 
 
 def save_image(data_url):
@@ -121,6 +132,8 @@ class Handler(BaseHTTPRequestHandler):
             self._add_item(body)
         elif self.path.startswith("/api/edit"):
             self._edit_item(body)
+        elif self.path.startswith("/api/delete"):
+            self._delete_item(body)
         elif self.path.startswith("/api/suggest"):
             data = load_data()
             self._json(llm.suggest(data.get("items", []), body.get("category")))
@@ -172,13 +185,7 @@ class Handler(BaseHTTPRequestHandler):
         if not key:
             self._json({"ok": False, "error": "missing key"}, 400)
             return
-        overrides = {}
-        if OVERRIDES_FILE.exists():
-            try:
-                overrides = json.loads(OVERRIDES_FILE.read_text())
-            except Exception:
-                overrides = {}
-
+        overrides = load_overrides()
         ov = overrides.get(key, {"fields": {}})
         ov.setdefault("fields", {})
         for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
@@ -200,6 +207,23 @@ class Handler(BaseHTTPRequestHandler):
         OVERRIDES_FILE.write_text(json.dumps(overrides, indent=2, ensure_ascii=False))
         try:
             build.main()
+            self._json({"ok": True})
+        except Exception as e:
+            self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+
+
+    def _delete_item(self, body):
+        """Mark an item deleted. Works for sheet rows and UI-added items alike;
+        the original spreadsheet is never modified."""
+        key = body.get("key")
+        if not key:
+            self._json({"ok": False, "error": "missing key"}, 400)
+            return
+        overrides = load_overrides()
+        overrides.setdefault(key, {"fields": {}})["deleted"] = True
+        OVERRIDES_FILE.write_text(json.dumps(overrides, indent=2, ensure_ascii=False))
+        try:
+            build.main(fetch=False)
             self._json({"ok": True})
         except Exception as e:
             self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
