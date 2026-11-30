@@ -1,36 +1,179 @@
 {
-  "note": "Picked from what's on the wishlist (brands, cuts, colors, price range). Updated 2026-11-30. Regenerated live by Claude when ANTHROPIC_API_KEY is set.",
+  "note": "Picked from what's on the wishlist (brands, cuts, colors, price range). Updated 2026-11-30 (cars added). Regenerated live by Claude when ANTHROPIC_API_KEY is set.",
   "by_category": {
     "Clothing": [
-      {"brand": "Agolde", "name": "Low Slung Baggy Jean", "why": "Same low-rise baggy shape as your Edikted Raelynn and Stradivarius wide-legs, a step up in denim.", "search": "Agolde Low Slung Baggy Jean"},
-      {"brand": "Toteme", "name": "Signature Trench Coat", "why": "Sits between the Oak + Fort trench and the Ralph Lauren maxi trench you saved.", "search": "Toteme signature trench coat"},
-      {"brand": "Jenni Kayne", "name": "Cashmere Cocoon Cardigan", "why": "Soft quiet-luxury knit like your Rag & Bone cashmere and merino picks.", "search": "Jenni Kayne cashmere cocoon cardigan"},
-      {"brand": "Babaton", "name": "Contour Squareneck Bodysuit", "why": "Aritzia's Contour fabric again — you already have the Contour tube top and the Altar bustier saved.", "search": "Aritzia Babaton Contour squareneck bodysuit"},
-      {"brand": "House of CB", "name": "Corset Mini Dress", "why": "Corset-top-meets-mini, like the Outcast Elvira set and your Tiger Mist / Edikted minis.", "search": "House of CB corset mini dress"}
+      {
+        "brand": "Agolde",
+        "name": "Low Slung Baggy Jean",
+        "why": "Same low-rise baggy shape as your Edikted Raelynn and Stradivarius wide-legs, a step up in denim.",
+        "search": "Agolde Low Slung Baggy Jean"
+      },
+      {
+        "brand": "Toteme",
+        "name": "Signature Trench Coat",
+        "why": "Sits between the Oak + Fort trench and the Ralph Lauren maxi trench you saved.",
+        "search": "Toteme signature trench coat"
+      },
+      {
+        "brand": "Jenni Kayne",
+        "name": "Cashmere Cocoon Cardigan",
+        "why": "Soft quiet-luxury knit like your Rag & Bone cashmere and merino picks.",
+        "search": "Jenni Kayne cashmere cocoon cardigan"
+      },
+      {
+        "brand": "Babaton",
+        "name": "Contour Squareneck Bodysuit",
+        "why": "Aritzia's Contour fabric again — you already have the Contour tube top and the Altar bustier saved.",
+        "search": "Aritzia Babaton Contour squareneck bodysuit"
+      },
+      {
+        "brand": "House of CB",
+        "name": "Corset Mini Dress",
+        "why": "Corset-top-meets-mini, like the Outcast Elvira set and your Tiger Mist / Edikted minis.",
+        "search": "House of CB corset mini dress"
+      }
     ],
     "shoes": [
-      {"brand": "Puma", "name": "Speedcat OG", "why": "Slim retro sneaker in the same lane as your Onitsuka Mexico 66s, Sambas and Club Cs.", "search": "Puma Speedcat OG"},
-      {"brand": "Amina Muaddi", "name": "Begum Slingback Pump", "why": "Statement heel in the Mach & Mach / Le Silla / GCDS register.", "search": "Amina Muaddi Begum slingback"},
-      {"brand": "Alaïa", "name": "Mesh Ballet Flat", "why": "A designer flat to balance a list that's mostly pumps.", "search": "Alaia mesh ballet flats"},
-      {"brand": "Charles & Keith", "name": "Slingback Kitten Heel Pumps", "why": "Same brand as your Kyra and Emmy pumps, lower heel for everyday.", "search": "Charles & Keith slingback kitten heel pumps"}
+      {
+        "brand": "Puma",
+        "name": "Speedcat OG",
+        "why": "Slim retro sneaker in the same lane as your Onitsuka Mexico 66s, Sambas and Club Cs.",
+        "search": "Puma Speedcat OG"
+      },
+      {
+        "brand": "Amina Muaddi",
+        "name": "Begum Slingback Pump",
+        "why": "Statement heel in the Mach & Mach / Le Silla / GCDS register.",
+        "search": "Amina Muaddi Begum slingback"
+      },
+      {
+        "brand": "Alaïa",
+        "name": "Mesh Ballet Flat",
+        "why": "A designer flat to balance a list that's mostly pumps.",
+        "search": "Alaia mesh ballet flats"
+      },
+      {
+        "brand": "Charles & Keith",
+        "name": "Slingback Kitten Heel Pumps",
+        "why": "Same brand as your Kyra and Emmy pumps, lower heel for everyday.",
+        "search": "Charles & Keith slingback kitten heel pumps"
+      }
     ],
     "perfumes": [
-      {"brand": "Maison Margiela", "name": "Replica Lazy Sunday Morning", "why": "You've saved Beach Walk, Sailing Day and Bubble Bath — this is the clean-musk one in the line.", "search": "Maison Margiela Replica Lazy Sunday Morning"},
-      {"brand": "Chanel", "name": "Chance Eau Fraîche", "why": "The brighter sister of the Chance Eau Tendre you saved.", "search": "Chanel Chance Eau Fraiche eau de toilette"},
-      {"brand": "Phlur", "name": "Missing Person", "why": "Skin-scent musk in the same soft, clean family as the Replicas.", "search": "Phlur Missing Person eau de parfum"},
-      {"brand": "Byredo", "name": "Blanche", "why": "Fresh-laundry white florals, close to Bubble Bath but more polished.", "search": "Byredo Blanche eau de parfum"},
-      {"brand": "Kayali", "name": "Vanilla 28", "why": "A warmer option next to the Gucci Flora Gorgeous Jasmine.", "search": "Kayali Vanilla 28"}
+      {
+        "brand": "Maison Margiela",
+        "name": "Replica Lazy Sunday Morning",
+        "why": "You've saved Beach Walk, Sailing Day and Bubble Bath — this is the clean-musk one in the line.",
+        "search": "Maison Margiela Replica Lazy Sunday Morning"
+      },
+      {
+        "brand": "Chanel",
+        "name": "Chance Eau Fraîche",
+        "why": "The brighter sister of the Chance Eau Tendre you saved.",
+        "search": "Chanel Chance Eau Fraiche eau de toilette"
+      },
+      {
+        "brand": "Phlur",
+        "name": "Missing Person",
+        "why": "Skin-scent musk in the same soft, clean family as the Replicas.",
+        "search": "Phlur Missing Person eau de parfum"
+      },
+      {
+        "brand": "Byredo",
+        "name": "Blanche",
+        "why": "Fresh-laundry white florals, close to Bubble Bath but more polished.",
+        "search": "Byredo Blanche eau de parfum"
+      },
+      {
+        "brand": "Kayali",
+        "name": "Vanilla 28",
+        "why": "A warmer option next to the Gucci Flora Gorgeous Jasmine.",
+        "search": "Kayali Vanilla 28"
+      }
     ],
     "makeup + skincare": [
-      {"brand": "Rare Beauty", "name": "Soft Pinch Liquid Blush", "why": "Easy everyday color to go with the Make Up For Ever Artist pencil.", "search": "Rare Beauty Soft Pinch liquid blush"},
-      {"brand": "Rom&nd", "name": "Juicy Lasting Tint", "why": "Rom&nd was on your original makeup tab.", "search": "romand juicy lasting tint"},
-      {"brand": "Dior", "name": "Addict Lip Glow Oil", "why": "Dior was on your original makeup tab too.", "search": "Dior Addict Lip Glow Oil"},
-      {"brand": "Beauty of Joseon", "name": "Relief Sun: Rice + Probiotics SPF 50", "why": "From the K-beauty brands you'd listed (Beauty of Joseon, Round Lab, Dr. Jart).", "search": "Beauty of Joseon Relief Sun rice probiotics"}
+      {
+        "brand": "Rare Beauty",
+        "name": "Soft Pinch Liquid Blush",
+        "why": "Easy everyday color to go with the Make Up For Ever Artist pencil.",
+        "search": "Rare Beauty Soft Pinch liquid blush"
+      },
+      {
+        "brand": "Rom&nd",
+        "name": "Juicy Lasting Tint",
+        "why": "Rom&nd was on your original makeup tab.",
+        "search": "romand juicy lasting tint"
+      },
+      {
+        "brand": "Dior",
+        "name": "Addict Lip Glow Oil",
+        "why": "Dior was on your original makeup tab too.",
+        "search": "Dior Addict Lip Glow Oil"
+      },
+      {
+        "brand": "Beauty of Joseon",
+        "name": "Relief Sun: Rice + Probiotics SPF 50",
+        "why": "From the K-beauty brands you'd listed (Beauty of Joseon, Round Lab, Dr. Jart).",
+        "search": "Beauty of Joseon Relief Sun rice probiotics"
+      }
     ],
     "miscaccessories": [
-      {"brand": "Prada", "name": "Symbole Sunglasses", "why": "Bold acetate frame next to your Miu Miu and Dior sunglasses.", "search": "Prada Symbole sunglasses"},
-      {"brand": "Miu Miu", "name": "Wander Matelassé Hobo Bag", "why": "Your most-saved accessories brand.", "search": "Miu Miu Wander matelasse hobo bag"},
-      {"brand": "Acne Studios", "name": "Face Patch Rib Beanie", "why": "A dressier take on the Carhartt heart-patch beanie.", "search": "Acne Studios face patch rib beanie"}
+      {
+        "brand": "Prada",
+        "name": "Symbole Sunglasses",
+        "why": "Bold acetate frame next to your Miu Miu and Dior sunglasses.",
+        "search": "Prada Symbole sunglasses"
+      },
+      {
+        "brand": "Miu Miu",
+        "name": "Wander Matelassé Hobo Bag",
+        "why": "Your most-saved accessories brand.",
+        "search": "Miu Miu Wander matelasse hobo bag"
+      },
+      {
+        "brand": "Acne Studios",
+        "name": "Face Patch Rib Beanie",
+        "why": "A dressier take on the Carhartt heart-patch beanie.",
+        "search": "Acne Studios face patch rib beanie"
+      }
+    ],
+    "cars": [
+      {
+        "brand": "Lamborghini",
+        "name": "Temerario",
+        "why": "The Huracán's successor, a newer hybrid V8.",
+        "search": "Lamborghini Temerario"
+      },
+      {
+        "brand": "Ferrari",
+        "name": "Roma",
+        "why": "Sleek grand tourer, softer and more elegant than the Huracán.",
+        "search": "Ferrari Roma"
+      },
+      {
+        "brand": "Porsche",
+        "name": "911 GT3",
+        "why": "The Taycan's gas-powered, track-ready sibling.",
+        "search": "Porsche 911 GT3"
+      },
+      {
+        "brand": "Aston Martin",
+        "name": "Vantage",
+        "why": "British sports car with the same low, wide stance.",
+        "search": "Aston Martin Vantage"
+      },
+      {
+        "brand": "Mercedes-Benz",
+        "name": "G-Class",
+        "why": "The everyday luxury pick next to the supercars.",
+        "search": "Mercedes G-Wagon"
+      },
+      {
+        "brand": "Lamborghini",
+        "name": "Urus",
+        "why": "Lambo styling you could actually drive daily.",
+        "search": "Lamborghini Urus"
+      }
     ]
   }
 }
