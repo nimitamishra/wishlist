@@ -23,6 +23,7 @@ import json
 import html
 import urllib.request
 import urllib.error
+import urllib.parse
 from urllib.parse import urlparse, parse_qs, unquote
 
 from build import fetch_html, _meta, _jsonld_blocks, _currency_from, SSL_CTX, UA, REQUEST_TIMEOUT
@@ -272,6 +273,156 @@ def from_shopify(url, prod):
     }
 
 
+def _variant_image(prod, variant, color):
+    fi = variant.get("featured_image")
+    if fi and fi.get("src"):
+        return _abs(fi["src"], "https://x")
+    # Fall back to an image whose alt text or filename mentions the color.
+    c = (color or "").lower().replace(" ", "")
+    for m in prod.get("media") or []:
+        alt = (m.get("alt") or "").lower().replace(" ", "")
+        src = (m.get("src") or (m.get("preview_image") or {}).get("src") or "")
+        if c and (c in alt or c in src.lower().replace("-", "").replace("_", "")):
+            return _abs(src, "https://x")
+    return None
+
+
+def shopify_color_variants(prod, url):
+    """Colors offered inside one Shopify product (e.g. a coat in 7 colors)."""
+    ci = _color_option_index(prod)
+    if ci is None:
+        return []
+    out, seen = [], set()
+    for v in prod.get("variants") or []:
+        color = v.get(f"option{ci + 1}")
+        if not color or color.lower() in seen:
+            continue
+        seen.add(color.lower())
+        base = url.split("?")[0]
+        price = v.get("price")
+        out.append({
+            "color": _tidy(color),
+            "image": _variant_image(prod, v, color),
+            "url": f"{base}?variant={v.get('id')}",
+            "price": price / 100.0 if isinstance(price, (int, float)) else _price_num(price),
+            "available": bool(v.get("available")),
+        })
+    # If any color has no photo of its own, give it the product photo so the
+    # swatch isn't blank (the user can replace it with a screenshot).
+    return out
+
+
+_GENDER = re.compile(r"^(women'?s|womens|men'?s|mens|unisex|kids'?)\s+", re.I)
+
+
+def _base_title(title):
+    t = html.unescape(title or "").strip()
+    t = re.split(r"\s+[-–|]\s+", t)[0]          # "TOVE MINI DRESS - WHITE POLKA DOT"
+    t = _GENDER.sub("", t)
+    words = t.split()
+    while len(words) > 1 and words[-1].lower() in COLORS:   # "PIP BLAZER BROWN"
+        words.pop()
+    return " ".join(words).lower()
+
+
+def shopify_sibling_colors(url, prod, limit=12):
+    """Colors sold as separate products under the same name.
+
+    Many stores give every color its own page (tove-mini-dress-black-polka-dot,
+    tove-mini-dress-white-polka-dot, ...). Shopify's storefront search finds
+    them; we keep results whose base name matches and read each one's color.
+    """
+    p = urlparse(url)
+    base = _base_title(prod.get("title"))
+    if not base:
+        return []
+    q = urllib.parse.quote(base)
+    api = (f"{p.scheme}://{p.netloc}/search/suggest.json?q={q}"
+           f"&resources[type]=product&resources[limit]=10")
+    try:
+        res = _fetch_json(api)["resources"]["results"]["products"]
+    except Exception:
+        return []
+    out = []
+    for r in res[:limit]:
+        if _base_title(r.get("title")) != base or r.get("handle") == prod.get("handle"):
+            continue
+        sib_url = f"{p.scheme}://{p.netloc}/products/{r['handle']}"
+        color = None
+        sib = None
+        try:
+            sib = _fetch_json(sib_url + ".js")
+            ci = _color_option_index(sib)
+            if ci is not None and sib.get("variants"):
+                color = sib["variants"][0].get(f"option{ci + 1}")
+        except Exception:
+            pass
+        if not color:
+            # Title suffix ("- BLACK POLKA DOT") or handle tail beyond the base name.
+            parts = re.split(r"\s+[-–|]\s+", html.unescape(r.get("title") or ""), maxsplit=1)
+            if len(parts) > 1:
+                color = parts[1]
+            else:
+                base_slug = re.sub(r"[^a-z0-9]+", "-", base).strip("-")
+                tail = r["handle"].split(base_slug, 1)[-1].strip("-")
+                tail = re.sub(r"-?\d+$", "", tail)
+                color = tail.replace("-", " ") if tail and tail != r["handle"] else None
+        price = (sib or {}).get("price") if sib else r.get("price")
+        out.append({
+            "color": (_tidy(color) if color.isupper() else _titleize(color)) if color else "Other version",
+            "image": _abs((sib or {}).get("featured_image") or r.get("image"), url),
+            "url": sib_url,
+            "price": price / 100.0 if isinstance(price, (int, float)) else _price_num(price),
+            "available": bool((sib or r).get("available", True)),
+        })
+    return out
+
+
+def ld_color_variants(page, url):
+    """Colors from a JSON-LD ProductGroup (hasVariant) on non-Shopify sites."""
+    for block in _jsonld_blocks(page):
+        ld = _find_product_ld(block)
+        if not ld or not ld.get("hasVariant"):
+            continue
+        out, seen = [], set()
+        for v in ld["hasVariant"]:
+            if not isinstance(v, dict):
+                continue
+            color = v.get("color")
+            if not isinstance(color, str) or color.lower() in seen:
+                continue
+            seen.add(color.lower())
+            img = v.get("image")
+            img = img[0] if isinstance(img, list) and img else img
+            off = v.get("offers") or {}
+            off = off[0] if isinstance(off, list) and off else off
+            out.append({
+                "color": _tidy(color),
+                "image": _abs(img, url),
+                "url": (off.get("url") if isinstance(off, dict) else None) or v.get("url") or url,
+                "price": _price_num(off.get("price")) if isinstance(off, dict) else None,
+                "available": "InStock" in str(off.get("availability", "InStock")) if isinstance(off, dict) else True,
+            })
+        if out:
+            return out
+    return []
+
+
+def merge_variants(*lists, current=None):
+    out, seen = [], set()
+    for lst in lists:
+        for v in lst:
+            key = (v.get("color") or "").lower()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            out.append(v)
+    # Put the color the link points at first.
+    if current:
+        out.sort(key=lambda v: (v["color"] or "").lower() != current.lower())
+    return out
+
+
 # --------------------------------------------------------------------------- #
 # 2. Product page (JSON-LD / OpenGraph)
 # --------------------------------------------------------------------------- #
@@ -410,6 +561,24 @@ def parse_product(url):
     if not result:
         result = {"brand": None, "name": None, "color": None, "price": None,
                   "currency": None, "image": None, "images": [], "source": "link"}
+
+    # Every color this item comes in, with a photo per color where we can get one.
+    variants = []
+    if prod:
+        variants = merge_variants(shopify_color_variants(prod, url),
+                                  shopify_sibling_colors(url, prod))
+    elif page:
+        variants = ld_color_variants(page, url)
+    cur_color = result.get("color")
+    if cur_color and not any((v["color"] or "").lower() == cur_color.lower() for v in variants) and variants:
+        variants.insert(0, {"color": _tidy(cur_color), "image": result.get("image"),
+                            "url": url, "price": result.get("price"), "available": True})
+    for v in variants:
+        if not v.get("image") and cur_color and (v.get("color") or "").lower() == cur_color.lower():
+            v["image"] = result.get("image")
+        if v.get("price") is not None:
+            v["price"] = round(v["price"], 2)
+    result["variants"] = merge_variants(variants, current=cur_color)
 
     # Fill anything still missing from the URL guess.
     for k in ("brand", "name", "color"):

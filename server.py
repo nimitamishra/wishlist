@@ -71,6 +71,17 @@ def save_image(data_url):
     return f"images/{fname}"
 
 
+def clean_colors(colors):
+    """Normalize the chosen colors list from the UI; save uploaded screenshots."""
+    out = []
+    for c in colors or []:
+        if not isinstance(c, dict) or not str(c.get("name") or "").strip():
+            continue
+        img = save_image(c["image_data"]) if c.get("image_data") else (c.get("image") or None)
+        out.append({"name": str(c["name"]).strip(), "image": img, "url": c.get("url") or None})
+    return out
+
+
 def load_data():
     if DATA_FILE.exists():
         return json.loads(DATA_FILE.read_text())
@@ -187,6 +198,7 @@ class Handler(BaseHTTPRequestHandler):
             "fields": fields,
             "url": body.get("url") or None,
             "image": image_path,
+            "colors": clean_colors(body.get("colors")),
             "added": datetime.datetime.now().isoformat(timespec="seconds"),
         }
         items = load_user_items()
@@ -222,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
             ov["url"] = body.get("url") or None
         if body.get("category"):
             ov["category"] = body["category"].strip()
+        if "colors" in body:
+            ov["colors"] = clean_colors(body.get("colors"))
         if body.get("image_data"):
             ov["image"] = save_image(body["image_data"])
         elif body.get("image_url"):

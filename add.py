@@ -47,6 +47,9 @@ def make_entry(parsed, category=None, want=None, categories=()):
         "fields": fields,
         "url": parsed["url"],
         "image": parsed.get("image"),
+        # Bulk add keeps only the color the link points at; pick more in Edit.
+        "colors": ([{"name": parsed["color"], "image": parsed.get("image"), "url": parsed["url"]}]
+                   if parsed.get("color") else []),
         "added": datetime.datetime.now().isoformat(timespec="seconds"),
     }
 

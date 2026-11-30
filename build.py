@@ -142,6 +142,9 @@ def read_items():
                 if ov.get("url"):
                     url = ov["url"]
                 user_image = ov.get("image") or None
+                colors = ov.get("colors")
+            else:
+                colors = None
             if is_placeholder(fields, url):
                 continue
 
@@ -154,6 +157,7 @@ def read_items():
                     "fields": fields,
                     "url": url,
                     "user_image": user_image,
+                    "colors": colors or [],
                 }
             )
 
@@ -163,6 +167,7 @@ def read_items():
         fields = dict(e.get("fields", {}))
         url = e.get("url") or None
         image = e.get("image") or None
+        colors = e.get("colors") or []
         key = f"user#{idx}"
         ov = overrides.get(key)
         if ov:
@@ -173,6 +178,8 @@ def read_items():
                 url = ov["url"]
             if ov.get("image"):
                 image = ov["image"]
+            if "colors" in ov:
+                colors = ov["colors"]
         uid += 1
         items.append(
             {
@@ -183,6 +190,7 @@ def read_items():
                 "url": url,
                 "user_added": True,
                 "user_image": image,
+                "colors": colors,
             }
         )
     return items

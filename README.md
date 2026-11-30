@@ -23,6 +23,12 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
   reads, it guesses brand / name / color from the link itself. Paste many
   links at once with "Paste many links", or from the terminal:
   `python3 add.py URL [URL ...]` (`--category shoes`, `--want 5`).
+- **Multiple colors per item** — pasting a link finds every color the item
+  comes in, with a photo per color: colors inside the product, *and* colors the
+  store sells as separate pages under the same name (found through the store's
+  own search; Shopify) or JSON-LD ProductGroup variants. Pick the colors you
+  want; add any color by hand with a photo URL or an uploaded screenshot. Cards
+  show swatches that swap the photo, and totals count each color you want.
 - **Delete items** — hides them via `overrides.json`; the sheet is untouched.
   Rows with no name and no link (blank template rows, total rows) are skipped.
 - **Add & edit items in the UI** — add new items, or fill in/fix existing rows

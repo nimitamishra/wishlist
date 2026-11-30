@@ -118,6 +118,27 @@
   .imgopts summary { cursor: pointer; color: var(--muted); font-size: 12px; }
   .bulkres { font-size: 12px; margin-top: 10px; display: grid; gap: 4px; }
   .bulkres .bad { color: var(--warn); }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0;
+    overflow: hidden; cursor: pointer; background: var(--accent-soft); font-size: 9px; color: var(--muted); }
+  .sw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sw.on { border-color: var(--accent); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 6px; }
+  .chip { border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 4px; cursor: pointer;
+    font: inherit; font-size: 11px; text-align: center; position: relative; }
+  .chip .ci { aspect-ratio: 1/1; border-radius: 6px; overflow: hidden; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
+  .chip .ci img { width: 100%; height: 100%; object-fit: cover; }
+  .chip .cn { margin-top: 3px; line-height: 1.2; }
+  .chip .so { font-size: 10px; color: var(--warn); }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+  .chip.on::after { content: "✓"; position: absolute; top: 6px; right: 8px; background: var(--accent); color: #fff;
+    border-radius: 50%; width: 18px; height: 18px; font-size: 11px; line-height: 18px; }
+  .chip .rm { position: absolute; top: 2px; left: 4px; color: var(--muted); font-size: 12px; }
+  .addcolor { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .addcolor input[type=text] { flex: 1; min-width: 0; font-size: 13px; padding: 7px 10px; }
+  .addcolor .btn { flex: 0 0 auto; padding: 7px 10px; }
+  .qty { font-size: 11px; color: var(--muted); }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px; }
 </style>
 </head>
@@ -191,7 +212,18 @@
         <div><label>Color</label><input type="text" id="f_color"></div>
         <div><label>Size</label><input type="text" id="f_size"></div>
       </div>
-      <label>Price (USD)</label><input type="number" id="f_price" step="0.01">
+      <div id="colorsWrap">
+        <label>Colors you want <span id="colorsHint" style="opacity:.8"></span></label>
+        <div class="chips" id="colorChips"></div>
+        <div class="addcolor">
+          <input type="text" id="nc_name" placeholder="Add a color by hand…">
+          <input type="text" id="nc_img" placeholder="photo URL (optional)">
+          <label class="btn" title="Upload a screenshot for this color">📷<input type="file" id="nc_file" accept="image/*" hidden></label>
+          <button class="btn" id="nc_add">Add</button>
+        </div>
+        <a href="#" class="modelink" id="findColors">Find other colors from the link</a>
+      </div>
+      <label>Price (USD, each)</label><input type="number" id="f_price" step="0.01">
       <details class="imgopts">
         <summary>Photo options</summary>
         <label>Image URL</label>
@@ -256,6 +288,9 @@ function toUSD(value, cur) {
   return rate ? value / rate : value; // rate = units of cur per 1 USD
 }
 function usdOf(item) { const p = nativePrice(item); return p ? toUSD(p.value, p.cur) : null; }
+function qtyOf(item) { return Math.max(1, (item.colors || []).length); }
+// What it costs to get everything you want of this item (each color counts).
+function costOf(item) { const u = usdOf(item); return u == null ? null : u * qtyOf(item); }
 const money = (n, cur) => {
   if (n == null) return "—";
   const sym = cur === "JPY" ? "¥" : cur === "EUR" ? "€" : cur === "GBP" ? "£" : "$";
@@ -285,7 +320,12 @@ function card(item) {
   const p = nativePrice(item);
   const brand = field(item, "Brand") || "";
   const name = field(item, "Name") || field(item, "Type") || "(unnamed item)";
-  const color = field(item, "Color"), size = field(item, "Size") || field(item, "Size (mL)");
+  const colors = item.colors || [];
+  const color = colors.length ? colors.map(c => c.name).join(" / ") : field(item, "Color");
+  const size = field(item, "Size") || field(item, "Size (mL)");
+  const swatches = colors.length > 1 ? `<div class="swatches">${colors.map((c, i) =>
+    `<button class="sw ${i === 0 && !item.image ? "on" : ""}" title="${c.name}" data-img="${c.image || ""}">${
+      c.image ? `<img loading="lazy" src="${c.image}" alt="">` : c.name.slice(0, 3)}</button>`).join("")}</div>` : "";
   const got = String(field(item, "Got it?")).toLowerCase() === "true";
   const want = wantLevel(item);
   const isSel = selected.has(item.id);
@@ -293,7 +333,9 @@ function card(item) {
   let priceHtml;
   if (p) {
     const u = toUSD(p.value, p.cur);
-    const main = `<span class="price ${p.live ? "live" : ""}">${usd(u)}</span>`;
+    const n = qtyOf(item);
+    const main = `<span class="price ${p.live ? "live" : ""}">${usd(u)}</span>` +
+      (n > 1 ? `<span class="qty">× ${n} colors = ${usd(u * n)}</span>` : "");
     const native = p.cur !== "USD" ? `<span class="native">${money(p.value, p.cur)}</span>` : "";
     const note = p.live ? `<span class="price-note">live</span>`
                 : (item.url ? `<span class="price-note">from sheet</span>` : "");
@@ -302,8 +344,9 @@ function card(item) {
 
   const stars = want > 0
     ? `<div class="stars" title="Want ${want}">${"★".repeat(Math.min(want,5))}${"☆".repeat(Math.max(0,5-want))}</div>` : "";
-  const img = item.image
-    ? `<img loading="lazy" src="${item.image}" onerror="this.parentNode.innerHTML='<div class=&quot;noimg&quot;>🛍️</div>'">`
+  const mainImg = item.image || (colors.find(c => c.image) || {}).image;
+  const img = mainImg
+    ? `<img loading="lazy" src="${mainImg}" onerror="this.parentNode.innerHTML='<div class=&quot;noimg&quot;>🛍️</div>'">`
     : `<div class="noimg">🛍️</div>`;
   const errHtml = item.fetch_error && !item.image ? `<div class="err">site blocked auto-fetch</div>` : "";
   const open = item.url ? `<a class="btn primary" href="${item.url}" target="_blank" rel="noopener">Open</a>` : "";
@@ -318,6 +361,7 @@ function card(item) {
       ${brand ? `<div class="brand">${brand}</div>` : ""}
       <div class="name">${name}</div>
       ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
+      ${swatches}
       <div class="pricerow">${priceHtml}</div>
       ${sparkline(item.history)}${stars}${errHtml}
       <div class="actions">${open}${find}</div>
@@ -347,7 +391,7 @@ function render() {
   const items = visibleItems();
   $("#grid").innerHTML = items.length ? items.map(card).join("") : `<div class="empty">No items match.</div>`;
   // category total (cost to own everything shown)
-  const tot = items.reduce((s, i) => s + (usdOf(i) || 0), 0);
+  const tot = items.reduce((s, i) => s + (costOf(i) || 0), 0);
   const priced = items.filter(i => usdOf(i) != null).length;
   $("#cattotal").innerHTML =
     `Cost to own everything in <b>${activeCat}</b>: <b>${usd(tot)}</b> ` +
@@ -372,7 +416,7 @@ function buildTabs() {
 function updateSelbar() {
   const ids = [...selected];
   const items = DATA.items.filter(i => selected.has(i.id));
-  const tot = items.reduce((s, i) => s + (usdOf(i) || 0), 0);
+  const tot = items.reduce((s, i) => s + (costOf(i) || 0), 0);
   $("#selcount").textContent = ids.length;
   $("#seltot").textContent = usd(tot);
   $("#selbar").classList.toggle("show", ids.length > 0);
@@ -433,12 +477,62 @@ function catOptions(selected, extra = "") {
   return extra + DATA.categories.map(c => `<option ${c===selected?"selected":""}>${c}</option>`).join("") +
     `<option value="__new">+ new category…</option>`;
 }
+// Colors picked in the form: [{name, image, url, price, available, selected, image_data?}]
+let formColors = [];
+function renderChips() {
+  const hint = formColors.length
+    ? `— tap to pick (${formColors.filter(c => c.selected).length} of ${formColors.length} picked)` : "— paste a link to load them, or add by hand";
+  $("#colorsHint").textContent = hint;
+  $("#colorChips").innerHTML = formColors.map((c, i) => `
+    <button type="button" class="chip ${c.selected ? "on" : ""}" data-i="${i}" title="${c.name}">
+      ${c.manual ? `<span class="rm" data-rm="${i}" title="Remove">✕</span>` : ""}
+      <div class="ci">${c.image || c.image_data ? `<img src="${c.image_data || c.image}" alt="">` : "🎨"}</div>
+      <div class="cn">${c.name}</div>
+      ${c.available === false ? `<div class="so">sold out</div>` : ""}
+    </button>`).join("");
+}
+function mergeColors(variants, currentColor) {
+  const have = new Map(formColors.map(c => [c.name.toLowerCase(), c]));
+  for (const v of variants || []) {
+    const k = (v.color || "").toLowerCase();
+    if (!k) continue;
+    const c = have.get(k);
+    if (c) { c.image = c.image || v.image; c.url = c.url || v.url; c.available = v.available; c.price = v.price; }
+    else {
+      const n = { name: v.color, image: v.image, url: v.url, price: v.price, available: v.available,
+                  selected: !!currentColor && k === currentColor.toLowerCase() };
+      formColors.push(n); have.set(k, n);
+    }
+  }
+  renderChips();
+}
+$("#colorChips").addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-rm]");
+  if (rm) { formColors.splice(Number(rm.dataset.rm), 1); renderChips(); return; }
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  const c = formColors[Number(chip.dataset.i)]; c.selected = !c.selected;
+  if (c.selected && (c.image || c.image_data) && !$("#f_imgfile").files.length) setPreview(c.image_data || c.image);
+  renderChips();
+});
+$("#nc_add").onclick = async (e) => {
+  e.preventDefault();
+  const name = $("#nc_name").value.trim(); if (!name) { $("#nc_name").focus(); return; }
+  const file = $("#nc_file").files[0];
+  formColors.push({ name, image: $("#nc_img").value.trim() || null, selected: true, manual: true,
+                    image_data: file ? await fileToDataUrl(file) : null });
+  $("#nc_name").value = ""; $("#nc_img").value = ""; $("#nc_file").value = "";
+  renderChips();
+};
+$("#nc_name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#nc_add").click(); });
+$("#findColors").onclick = (e) => { e.preventDefault(); fetchLink(); };
+
 function resetForm() {
   FORM_IDS.forEach(i => $("#"+i).value = "");
   $("#f_imgfile").value = ""; $("#addmsg").textContent = "";
   $("#parsemsg").textContent = ""; $("#parsemsg").className = "parsemsg";
   $("#f_newcat").hidden = true;
   setPreview(null);
+  formColors = []; renderChips();
 }
 function setPreview(src) {
   $("#previewWrap").hidden = !src;
@@ -473,7 +567,9 @@ function openEdit(item) {
   $("#f_price").value = field(item, "Price") || "";
   $("#f_want").value = wantLevel(item) || "";
   $("#f_url").value = item.url || "";
-  setPreview(item.image);
+  setPreview(item.image || (item.colors || []).map(c => c.image).find(Boolean));
+  formColors = (item.colors || []).map(c => ({ ...c, selected: true, manual: true }));
+  renderChips();
   showMode(false);
   $("#overlay").classList.add("show");
 }
@@ -487,6 +583,17 @@ $("#f_imgurl").oninput = () => setPreview($("#f_imgurl").value || null);
 $("#f_imgfile").onchange = async () => { const f = $("#f_imgfile").files[0]; if (f) setPreview(await fileToDataUrl(f)); };
 
 document.addEventListener("click", (e) => {
+  const sw = e.target.closest(".sw");
+  if (sw) {
+    const card = sw.closest(".card"), img = card.querySelector(".thumb img");
+    card.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x === sw));
+    if (sw.dataset.img) {
+      if (img) img.src = sw.dataset.img;
+      else card.querySelector(".thumb").insertAdjacentHTML("afterbegin", `<img src="${sw.dataset.img}">`);
+      card.querySelector(".thumb .noimg")?.remove();
+    }
+    return;
+  }
   const b = e.target.closest(".edit");
   if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
   const d = e.target.closest(".del");
@@ -519,9 +626,13 @@ async function fetchLink() {
   if (r.currency === "USD") put("f_price", r.price);
   if (r.image && !(editKey && $("#f_imgurl").value)) { $("#f_imgurl").value = r.image; setPreview(r.image); }
   if (!editKey && r.category_guess) $("#f_category").value = r.category_guess;
+  // Pre-pick the color the link points at (in edit mode, only if nothing is picked yet).
+  mergeColors(r.variants, editKey && formColors.some(c => c.selected) ? null : r.color);
   const priceNote = r.price != null && r.currency !== "USD" ? ` Price is ${r.currency} ${r.price} — live price will convert it.` : "";
   msg.className = "parsemsg " + (r.blocked ? "warn" : "good");
-  msg.textContent = (r.blocked ? "⚠ " : "✓ ") + r.note + priceNote + " Now set category + want level.";
+  const nColors = (r.variants || []).length;
+  msg.textContent = (r.blocked ? "⚠ " : "✓ ") + r.note + priceNote +
+    (nColors > 1 ? ` Found ${nColors} colors — pick the ones you want.` : "") + " Set category + want level.";
 }
 $("#fetchBtn").onclick = fetchLink;
 $("#f_url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
@@ -546,6 +657,10 @@ $("#saveAdd").onclick = async () => {
   };
   const file = $("#f_imgfile").files[0];
   if (file) payload.image_data = await fileToDataUrl(file);
+  const picked = formColors.filter(c => c.selected);
+  payload.colors = picked.map(c => ({ name: c.name, image: c.image || null, url: c.url || null,
+                                      image_data: c.image_data || null }));
+  if (picked.length === 1 && !payload.Color) payload.Color = picked[0].name;
   const editing = editKey != null;
   if (editing) payload.key = editKey;
   $("#addmsg").textContent = editing ? "Saving changes + refreshing…" : "Saving + fetching photo/price…";
