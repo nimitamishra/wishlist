@@ -27,6 +27,7 @@ import re
 import sys
 import json
 import time
+import threading
 import base64
 import datetime
 import urllib.request
@@ -97,6 +98,42 @@ def load_data():
     return {"items": []}
 
 
+# Auto-publish: every add/edit/delete schedules a push of the shared GitHub Pages
+# copy. Changes within the wait are batched into one publish. Turn off with
+# WISHLIST_AUTOPUBLISH=0.
+AUTOPUBLISH = os.environ.get("WISHLIST_AUTOPUBLISH", "1") != "0"
+PUBLISH_DELAY = 20  # seconds
+_pub_timer = None
+_pub_lock = threading.Lock()
+PUB_STATE = {"pending": False, "last": None, "error": None}
+
+
+def _do_publish():
+    try:
+        with sync.LOCK:  # don't read data files mid-write
+            r = publisher.publish(log=lambda *a: None)
+        PUB_STATE.update(last=datetime.datetime.now().isoformat(timespec="seconds"),
+                         error=None if (r or {}).get("ok", True) else (r or {}).get("error"))
+    except Exception as e:
+        PUB_STATE["error"] = str(e)
+        print(f"[publish] auto-publish failed: {e}", file=sys.stderr)
+    finally:
+        PUB_STATE["pending"] = False
+
+
+def publish_soon():
+    global _pub_timer
+    if not AUTOPUBLISH:
+        return
+    with _pub_lock:
+        if _pub_timer:
+            _pub_timer.cancel()
+        PUB_STATE["pending"] = True
+        _pub_timer = threading.Timer(PUBLISH_DELAY, _do_publish)
+        _pub_timer.daemon = True
+        _pub_timer.start()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):  # quieter console
         pass
@@ -146,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(build.fetch_fx() or {"available": False})
             return
         if self.path.startswith("/api/status"):
-            self._json({"llm": llm.available()})
+            self._json({"llm": llm.available(), "autopublish": AUTOPUBLISH, "publish": PUB_STATE})
             return
         self._serve_file(self.path.split("?")[0])
 
@@ -168,6 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             with sync.LOCK:
                 self._route(path, body)
             sync.push_async(self.MUTATING[path])
+            publish_soon()
             return
         self._route(path, body)
 
@@ -226,6 +264,19 @@ class Handler(BaseHTTPRequestHandler):
             image_path = save_image(body["image_data"])
         elif body.get("image_url"):          # pasted image URL
             image_path = body["image_url"]
+
+        # Added with just Brand + Name (e.g. from a suggestion)? Look it up so it
+        # arrives with a real link, photo, price and color options.
+        if not body.get("url") and not image_path and fields.get("Brand") and fields.get("Name"):
+            try:
+                found = scrape.find_product(fields["Brand"], fields["Name"], body.get("category"))
+            except Exception:
+                found = None
+            if found:
+                if "wikipedia.org" not in (found.get("url") or ""):
+                    body["url"] = found.get("url")
+                image_path = found.get("image") or image_path
+                # (Price + currency come from the normal fetch of the new link below.)
 
         entry = {
             "category": (body.get("category") or "added").strip(),

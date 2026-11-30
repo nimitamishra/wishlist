@@ -208,6 +208,8 @@
   .chip .ci img { width: 100%; height: 100%; object-fit: cover; }
   .chip .cn { margin-top: 4px; line-height: 1.2; }
   .chip .so { font-size: 10px; color: var(--warn); }
+  .chip .cp { display: block; margin-top: 2px; font-size: 10px; color: var(--accent); text-decoration: underline; }
+  .chip.drop { outline: 2px dashed var(--accent); }
   .chip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .chip.on::after { content: ""; position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%;
     background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23f7f3ee' stroke-width='1.6'/%3E%3C/svg%3E") center/16px no-repeat; }
@@ -321,6 +323,7 @@
       <div id="colorsWrap">
         <label>Colors you want <span id="colorsHint" style="opacity:.8"></span></label>
         <div class="chips" id="colorChips"></div>
+        <input type="file" id="chipFile" accept="image/*" hidden>
         <div class="addcolor">
           <input type="text" id="nc_name" placeholder="Add a color by hand…">
           <input type="text" id="nc_img" placeholder="photo URL (optional)">
@@ -599,7 +602,11 @@ function renderSuggestions(list, force = false) {
       Object.entries(SUGG.by_category || {}).forEach(([c, arr]) => {
         if (cat === "All" || c === cat) pool.push(...arr.map(s => ({ ...s, cat: c })));
       });
-      items = shuffle(pool.filter(s => !onList(s))).slice(0, 6);
+      const fresh = pool.filter(s => !onList(s));
+      // On Refresh, show ones you weren't just looking at (when there are enough).
+      const seen = new Set(suggShown.items.map(s => s.brand + "|" + s.name));
+      const unseen = fresh.filter(s => !seen.has(s.brand + "|" + s.name));
+      items = shuffle(force && unseen.length >= 6 ? unseen : fresh).slice(0, 6);
       suggShown = { sig, items };
     }
   }
@@ -654,6 +661,7 @@ function renderChips() {
       <div class="ci">${c.image || c.image_data ? `<img src="${c.image_data || c.image}" alt="">` : "🎨"}</div>
       <div class="cn">${c.name}</div>
       ${c.available === false ? `<div class="so">sold out</div>` : ""}
+      <span class="cp" data-photo="${i}" title="Upload, or drag a photo onto this color">${c.image || c.image_data ? "change photo" : "+ photo"}</span>
     </button>`).join("");
 }
 function mergeColors(variants, currentColor) {
@@ -671,7 +679,33 @@ function mergeColors(variants, currentColor) {
   }
   renderChips();
 }
+// Give any color its own photo: tap "+ photo", or drag an image (file or from another tab) onto the chip.
+let chipTarget = null;
+async function setChipPhoto(i, file, url) {
+  const c = formColors[i]; if (!c) return;
+  if (file) { c.image_data = await fileToDataUrl(file); c.image = null; }
+  else if (url) { c.image = url; c.image_data = null; }
+  c.selected = true; setPreview(c.image_data || c.image); renderChips();
+}
+$("#chipFile").onchange = async () => {
+  const f = $("#chipFile").files[0]; if (f && chipTarget != null) await setChipPhoto(chipTarget, f);
+  $("#chipFile").value = "";
+};
+$("#colorChips").addEventListener("dragover", (e) => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  e.preventDefault(); e.stopPropagation(); chip.classList.add("drop");
+});
+$("#colorChips").addEventListener("dragleave", (e) => { const chip = e.target.closest(".chip"); if (chip) chip.classList.remove("drop"); });
+$("#colorChips").addEventListener("drop", async (e) => {
+  const chip = e.target.closest(".chip"); if (!chip) return;
+  e.preventDefault(); e.stopPropagation(); chip.classList.remove("drop");
+  const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith("image/"));
+  const url = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim();
+  await setChipPhoto(Number(chip.dataset.i), f, !f && /^https?:/.test(url) ? url : null);
+});
 $("#colorChips").addEventListener("click", (e) => {
+  const ph = e.target.closest("[data-photo]");
+  if (ph) { e.stopPropagation(); chipTarget = Number(ph.dataset.photo); $("#chipFile").click(); return; }
   const rm = e.target.closest("[data-rm]");
   if (rm) { formColors.splice(Number(rm.dataset.rm), 1); renderChips(); return; }
   const chip = e.target.closest(".chip"); if (!chip) return;
@@ -737,6 +771,10 @@ function openEdit(item) {
   setPreview(item.image || (item.colors || []).map(c => c.image).find(Boolean));
   renderSizeHint();
   formColors = (item.colors || []).map(c => ({ ...c, selected: true, manual: true }));
+  // Only a typed "Color" (e.g. "Rose Tint, Avery Fern")? Turn it into chips you can give photos.
+  if (!formColors.length && field(item, "Color"))
+    formColors = String(field(item, "Color")).split(/\s*(?:,|\/|&|\band\b)\s*/i).filter(Boolean)
+      .map((name, i) => ({ name, image: i === 0 ? item.image || null : null, selected: true, manual: true }));
   renderChips();
   showMode(false);
   $("#overlay").classList.add("show");
@@ -890,6 +928,7 @@ $("#saveAdd").onclick = async () => {
   payload.colors = picked.map(c => ({ name: c.name, image: c.image || null, url: c.url || null,
                                       image_data: c.image_data || null }));
   if (picked.length === 1 && !payload.Color) payload.Color = picked[0].name;
+  if (picked.length > 1) payload.Color = picked.map(c => c.name).join(", ");
   const editing = editKey != null;
   if (editing) payload.key = editKey;
   $("#addmsg").textContent = editing ? "Saving changes + refreshing…" : "Saving + fetching photo/price…";
@@ -969,7 +1008,7 @@ async function load() {
   DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
   try { SUGG = await fetch("suggestions.json?_=" + Date.now()).then(r => r.json()); } catch(e) {}
   if (!READONLY) {
-    try { llmOn = (await fetch("/api/status").then(r => r.json())).llm; } catch(e) { llmOn = false; }
+    try { const st = await fetch("/api/status").then(r => r.json()); llmOn = st.llm; watchPublish(st); } catch(e) { llmOn = false; }
   }
   const live = DATA.items.filter(i => i.live_price != null).length;
   const withImg = DATA.items.filter(i => i.image || (i.colors || []).some(c => c.image)).length;
@@ -985,6 +1024,23 @@ async function load() {
   $("#needPhotoLbl").textContent = `Missing photos (${missing})`;
   buildTabs(); renderMySizes(); render();
   if (pendingAdd && document.body.classList.contains("owner")) { openRemoteAdd(pendingAdd); pendingAdd = null; }
+}
+
+// Changes you make here are pushed to the shared site automatically ~20s later.
+let pubWatch = null;
+function watchPublish(st) {
+  const msg = $("#pubmsg");
+  if (!st || !st.autopublish) return;
+  const p = st.publish || {};
+  if (p.pending) {
+    msg.textContent = "Saved. Updating your shared site…";
+    clearTimeout(pubWatch);
+    pubWatch = setTimeout(async () => {
+      try { watchPublish(await fetch("/api/status").then(r => r.json())); } catch(e) {}
+    }, 4000);
+  } else if (p.error) msg.textContent = "Couldn't update the shared site: " + p.error;
+  else if (p.last && msg.textContent.startsWith("Saved."))
+    msg.textContent = "Shared site updated. Your friend will see it within a minute or two.";
 }
 
 $("#publish").onclick = async () => {
