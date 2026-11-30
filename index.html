@@ -30,6 +30,23 @@
   h1 .heart { font-style: normal; color: var(--accent); font-size: .42em; vertical-align: .9em; margin-left: .08em; }
   .sub { color: var(--muted); font-size: 13px; }
 
+  .mysizes { margin-top: 14px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap;
+    justify-content: center; gap: 4px 18px; }
+  .mysizes b { color: var(--ink); font-weight: 500; }
+  .mysizes .k { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; margin-right: 6px; }
+  .sizehint { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sizehint button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 9px;
+    font-size: 11px; cursor: pointer; }
+  .sizehint button:hover { border-color: var(--ink); }
+
+  .card.gone .thumb img { filter: grayscale(.5); opacity: .75; }
+  .gonenote { font-size: 11px; color: var(--muted); font-style: italic; }
+  .thumb.drop { outline: 2px dashed var(--accent); outline-offset: -8px; }
+  .addphoto { position: absolute; inset: auto 0 12px 0; text-align: center; font-size: 10.5px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); pointer-events: none; }
+  .modal .preview.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  .pastehint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
   /* category tabs */
   .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px;
     max-width: var(--wrap); margin: 0 auto; padding: 14px 28px 0; }
@@ -150,6 +167,9 @@
     background: none; box-shadow: none; overflow: visible; cursor: default; }
   .scard a { display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
     color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); }
+  .scard .sadd { margin: 8px 0 0 12px; font: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    background: none; border: 0; border-bottom: 1px solid var(--accent); color: var(--accent); padding: 0; cursor: pointer; }
+  .scard .sadd:disabled { opacity: .5; cursor: default; }
 
   /* modal */
   .overlay { position: fixed; inset: 0; background: rgba(34,29,26,.4); display: none;
@@ -226,6 +246,7 @@
   <div class="eyebrow">things i'd love</div>
   <h1>wishlist<span class="heart">♥</span></h1>
   <div class="sub" id="summary">Loading…</div>
+  <div class="mysizes" id="mysizes"></div>
 </header>
 
 <div class="tabs" id="tabs"></div>
@@ -240,6 +261,7 @@
   </select>
   <label class="check owner-only"><input type="checkbox" id="hideGot" /> Hide bought</label>
   <label class="check owner-only"><input type="checkbox" id="onlyLive" /> Only live-priced</label>
+  <label class="check owner-only"><input type="checkbox" id="needPhoto" /> <span id="needPhotoLbl">Missing photos</span></label>
   <button class="btn-add owner-only" id="openAdd">+ Add item</button>
   <button class="btn-pub owner-only" id="publish" title="Update the shareable read-only site">Publish ↗</button>
   <button class="btn-add remote-add" id="remoteAdd" title="Opens a pre-filled GitHub issue; an Action adds the links">+ Add links</button>
@@ -250,8 +272,8 @@
 <div class="grid" id="grid"></div>
 
 <div class="suggest" id="suggestWrap">
-  <h2>You might also like
-    <button class="regen owner-only" id="regen">Refresh with Claude</button>
+  <h2><span id="suggestTitle">You might also like</span>
+    <button class="regen" id="regen">Refresh</button>
   </h2>
   <div class="scards" id="scards"></div>
 </div>
@@ -281,6 +303,7 @@
       <a href="#" class="modelink" id="toBulk">Adding a bunch? Paste many links at once →</a>
 
       <div class="preview" id="previewWrap" hidden><img id="f_preview" alt=""></div>
+      <div class="pastehint">No photo? Paste a screenshot here (⌘V) or drop an image on this form.</div>
 
       <div class="row">
         <div><label>Category</label><select id="f_category"></select></div>
@@ -293,7 +316,7 @@
       </div>
       <div class="row">
         <div><label>Color</label><input type="text" id="f_color"></div>
-        <div><label>Size</label><input type="text" id="f_size"></div>
+        <div><label>Size</label><input type="text" id="f_size"><div class="sizehint" id="sizehint"></div></div>
       </div>
       <div id="colorsWrap">
         <label>Colors you want <span id="colorsHint" style="opacity:.8"></span></label>
@@ -347,7 +370,10 @@ let selected = new Set();
 let llmOn = false;
 // Set by publish.py on the shared GitHub Pages copy: view-only, no server API.
 const READONLY = !!window.WISHLIST_READONLY;
-if (READONLY) document.body.classList.add("ro");
+if (READONLY) {
+  document.body.classList.add("ro");
+  document.getElementById("suggestTitle").textContent = "also my style";
+}
 // Owner on the shared site: visit …/#owner once on your phone to show
 // "+ Add links" (…/#guest hides it again). It's only a convenience switch: the
 // button opens a GitHub issue, and the Action only acts on the repo owner's.
@@ -417,6 +443,11 @@ function searchUrl(item) {
   return "https://www.google.com/search?tbm=shop&q=" + encodeURIComponent(q);
 }
 
+function photoSearchUrl(item) {
+  const q = [field(item, "Brand"), field(item, "Name"), field(item, "Color")].filter(Boolean).join(" ");
+  return "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q);
+}
+
 function card(item) {
   const p = nativePrice(item);
   const brand = field(item, "Brand") || "";
@@ -449,15 +480,23 @@ function card(item) {
     ? `<img loading="lazy" src="${mainImg}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display=''">${ph(true)}`
     : ph(false);
   const errHtml = item.fetch_error && !mainImg ? `<div class="err">store blocks photo fetch</div>` : "";
-  const open = item.url ? `<a class="shop" href="${item.url}" target="_blank" rel="noopener">Shop</a>` : "";
+  const gone = isGone(item);
+  const open = item.url && !gone ? `<a class="shop" href="${item.url}" target="_blank" rel="noopener">Shop</a>`
+    : `<a class="shop" href="${searchUrl(item)}" target="_blank" rel="noopener">Find it</a>`;
+  const goneNote = gone ? `<div class="gonenote">${READONLY ? "original link's gone — search for it" : "link doesn't open the item anymore"}</div>` : "";
+  const linkToggle = item.url
+    ? `<button class="tlink linkflag" data-id="${item.id}" title="${gone ? "The link works after all" : "This link doesn't open the item"}">${gone ? "Link works" : "Link's gone"}</button>` : "";
   const find = `<a class="tlink owner-only" href="${searchUrl(item)}" target="_blank" rel="noopener">Find cheaper</a>`;
+  const findPhoto = !mainImg && !READONLY ? `<a class="tlink" href="${photoSearchUrl(item)}" target="_blank" rel="noopener"
+    title="Opens image search; copy a photo and drop or paste it onto this card">Find a photo</a>` : "";
   const edit = `<button class="tlink gotit ${got ? "on" : ""}" data-id="${item.id}" title="${got ? "Mark as still wanted" : "I bought this"}">${got ? "Got it ✓" : "Got it?"}</button>` +
-    `<button class="tlink edit" data-id="${item.id}">Edit</button>` +
+    `<button class="tlink edit" data-id="${item.id}">Edit</button>` + findPhoto + linkToggle +
     `<button class="tlink del" data-id="${item.id}">Delete</button>`;
   const badge = activeCat === "All" && !READONLY ? `<span class="badge">${catLabel(item.category)}</span>` : "";
 
-  return `<div class="card ${got ? "got" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
-    <div class="thumb">${img}${badge}${got ? `<span class="stamp">Got it</span>` : ""}
+  const addPhoto = !mainImg && !READONLY ? `<span class="addphoto">drop a photo here</span>` : "";
+  return `<div class="card ${got ? "got" : ""} ${gone ? "gone" : ""} ${isSel ? "sel" : ""}" data-id="${item.id}">
+    <div class="thumb" data-id="${item.id}">${img}${badge}${addPhoto}${got ? `<span class="stamp">Got it</span>` : ""}
       <input type="checkbox" class="pick" data-id="${item.id}" ${isSel ? "checked" : ""} title="Add to total"></div>
     <div class="body">
       ${brand ? `<div class="brand">${brand}</div>` : ""}
@@ -465,7 +504,7 @@ function card(item) {
       ${(color || size) ? `<div class="meta">${[color, size].filter(Boolean).join(" · ")}</div>` : ""}
       ${swatches}
       <div class="pricerow">${priceHtml}</div>
-      ${READONLY ? "" : sparkline(item.history)}${hearts}${READONLY ? "" : errHtml}
+      ${READONLY ? "" : sparkline(item.history)}${hearts}${goneNote}${READONLY || gone ? "" : errHtml}
       <div class="actions">${open}${find}</div>
       <div class="actions owner-only">${edit}</div>
     </div></div>`;
@@ -477,10 +516,12 @@ function visibleItems() {
   if (activeCat !== "All") items = items.filter(i => i.category === activeCat);
   if ($("#hideGot").checked) items = items.filter(i => !isGot(i));
   if ($("#onlyLive").checked) items = items.filter(i => i.live_price != null);
+  if ($("#needPhoto").checked) items = items.filter(i => !hasPhoto(i));
   if (q) items = items.filter(i => JSON.stringify(i.fields).toLowerCase().includes(q));
   const sort = $("#sort").value;
   items.sort((a, b) => {
     if (isGot(a) !== isGot(b)) return isGot(a) ? 1 : -1;   // bought items last
+    if (isGone(a) !== isGone(b)) return isGone(a) ? 1 : -1; // dead links next-to-last
     if (sort === "name") return String(field(a,"Name")||"").localeCompare(String(field(b,"Name")||""));
     if (sort === "want") return wantLevel(b) - wantLevel(a);
     const pa = usdOf(a), pb = usdOf(b);
@@ -538,14 +579,29 @@ document.addEventListener("change", (e) => {
 $("#clearsel").onclick = () => { selected.clear(); render(); };
 
 // --- suggestions ---
-function renderSuggestions(list) {
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+let suggShown = { sig: null, items: [] };
+function renderSuggestions(list, force = false) {
   const cat = activeCat;
+  const have = new Set(DATA.items.map(i => ((field(i, "Brand") || "") + "|" + (field(i, "Name") || "")).toLowerCase()));
+  const onList = s => have.has(((s.brand || "") + "|" + (s.name || "")).toLowerCase());
   let items = list;
   if (!items) {
-    if (cat === "All") {
-      items = [];
-      Object.values(SUGG.by_category || {}).forEach(arr => items.push(...arr.slice(0, 1)));
-    } else items = (SUGG.by_category || {})[cat] || [];
+    // A fresh random handful every time, skipping things already on the list.
+    // (Kept steady while typing a search; reshuffled on load, category change, add/delete, or Refresh.)
+    const sig = cat + "|" + DATA.items.length;
+    if (!force && suggShown.sig === sig) items = suggShown.items;
+    else {
+      const pool = [];
+      Object.entries(SUGG.by_category || {}).forEach(([c, arr]) => {
+        if (cat === "All" || c === cat) pool.push(...arr.map(s => ({ ...s, cat: c })));
+      });
+      items = shuffle(pool.filter(s => !onList(s))).slice(0, 6);
+      suggShown = { sig, items };
+    }
   }
   if (!items.length) {
     $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">No suggestions for this category yet.</div>`;
@@ -557,16 +613,19 @@ function renderSuggestions(list) {
       <div class="sn">${s.name || ""}</div>
       <div class="sw">${s.why || ""}</div>
       <a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(s.search || (s.brand+" "+s.name))}" target="_blank" rel="noopener">Search →</a>
+      <button class="sadd owner-only" data-brand="${s.brand || ""}" data-name="${s.name || ""}" data-cat="${s.cat || ""}"
+        ${onList(s) ? "disabled>On your list" : ">+ Add to wishlist"}</button>
     </div>`).join("");
+  $("#scards").querySelectorAll(".sadd:not(:disabled)").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.textContent = "Adding…";
+    const r = await fetch("/api/add", { method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ Brand: b.dataset.brand, Name: b.dataset.name, category: b.dataset.cat || "added" }) })
+      .then(x => x.json()).catch(e => ({ ok: false, error: String(e) }));
+    if (r.ok) await load(); else { b.disabled = false; b.textContent = "+ Add to wishlist"; alert("Couldn't add: " + (r.error || "unknown error")); }
+  });
 }
 $("#regen").onclick = async () => {
-  if (!llmOn) {
-    $("#scards").innerHTML = `<div style="color:var(--muted);font-size:13px">
-      Live suggestions need a Claude API key. Run <code>pip install anthropic</code> and
-      <code>export ANTHROPIC_API_KEY=…</code>, then restart the server. Showing curated picks meanwhile.</div>`;
-    setTimeout(() => renderSuggestions(), 2500);
-    return;
-  }
+  if (!llmOn) { renderSuggestions(null, true); return; }   // no API key: just reshuffle the picks
   $("#scards").innerHTML = `<div style="color:var(--muted)">Asking Claude…</div>`;
   const r = await fetch("/api/suggest", { method: "POST", headers: {"Content-Type":"application/json"},
     body: JSON.stringify({ category: activeCat === "All" ? null : activeCat }) }).then(r => r.json());
@@ -639,6 +698,7 @@ function resetForm() {
   $("#f_newcat").hidden = true;
   setPreview(null);
   formColors = []; renderChips();
+  pastedImage = null; $("#f_preview").removeAttribute("src");
 }
 function setPreview(src) {
   $("#previewWrap").hidden = !src;
@@ -657,6 +717,7 @@ function openModal() {
   $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
   $("#f_bulk").value = ""; $("#bulkres").innerHTML = "";
   showMode(false);
+  renderSizeHint();
   $("#overlay").classList.add("show");
   setTimeout(() => $("#f_url").focus(), 50);
 }
@@ -674,6 +735,7 @@ function openEdit(item) {
   $("#f_want").value = wantLevel(item) || "";
   $("#f_url").value = item.url || "";
   setPreview(item.image || (item.colors || []).map(c => c.image).find(Boolean));
+  renderSizeHint();
   formColors = (item.colors || []).map(c => ({ ...c, selected: true, manual: true }));
   renderChips();
   showMode(false);
@@ -702,6 +764,8 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest(".edit");
   if (b) { const it = DATA.items.find(i => i.id === Number(b.dataset.id)); if (it) openEdit(it); }
+  const lf = e.target.closest(".linkflag");
+  if (lf) { const it = DATA.items.find(i => i.id === Number(lf.dataset.id)); if (it) saveEdit(it, { link_status: isGone(it) ? "ok" : "gone" }); }
   const g = e.target.closest(".gotit");
   if (g) { const it = DATA.items.find(i => i.id === Number(g.dataset.id)); if (it) toggleGot(it); }
   const d = e.target.closest(".del");
@@ -710,7 +774,32 @@ document.addEventListener("click", (e) => {
 
 // Mark bought / not bought. Bought items stay here (faded, sorted last) but are
 // left off the shared site so nobody gifts a dupe.
+function isGone(item) { return item.link_status === "gone"; }
+function hasPhoto(item) { return !!(item.image || (item.colors || []).some(c => c.image)); }
 function isGot(item) { return String(field(item, "Got it?")).toLowerCase() === "true"; }
+async function saveEdit(item, changes) {
+  const r = await fetch("/api/edit", { method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ key: item.key, ...changes }) }).then(r => r.json()).catch(() => ({ok:false}));
+  if (r.ok) await load(); else alert("Couldn't save: " + (r.error || "unknown error"));
+}
+
+// Drop an image file onto a card's photo area to set its photo.
+if (!READONLY) {
+  document.addEventListener("dragover", (e) => {
+    const t = e.target.closest(".thumb[data-id]"); if (!t) return;
+    e.preventDefault(); document.querySelectorAll(".thumb.drop").forEach(x => x !== t && x.classList.remove("drop"));
+    t.classList.add("drop");
+  });
+  document.addEventListener("dragleave", (e) => { const t = e.target.closest(".thumb"); if (t) t.classList.remove("drop"); });
+  document.addEventListener("drop", async (e) => {
+    const t = e.target.closest(".thumb[data-id]"); if (!t) return;
+    e.preventDefault(); t.classList.remove("drop");
+    const f = [...(e.dataTransfer.files || [])].find(f => f.type.startsWith("image/"));
+    const it = DATA.items.find(i => i.id === Number(t.dataset.id));
+    if (f && it) saveEdit(it, { image_data: await fileToDataUrl(f) });
+  });
+}
+
 async function toggleGot(item) {
   const r = await fetch("/api/edit", { method: "POST", headers: {"Content-Type":"application/json"},
     body: JSON.stringify({ key: item.key, "Got it?": !isGot(item) }) }).then(r => r.json()).catch(() => ({ok:false}));
@@ -743,6 +832,8 @@ async function fetchLink() {
   if (r.currency === "USD") put("f_price", r.price);
   if (r.image && !(editKey && $("#f_imgurl").value)) { $("#f_imgurl").value = r.image; setPreview(r.image); }
   if (!editKey && r.category_guess) $("#f_category").value = r.category_guess;
+  if (r.size_guess) put("f_size", r.size_guess);
+  renderSizeHint();
   // Pre-pick the color the link points at (in edit mode, only if nothing is picked yet).
   mergeColors(r.variants, editKey && formColors.some(c => c.selected) ? null : r.color);
   const priceNote = r.price != null && r.currency !== "USD" ? ` Price is ${r.currency} ${r.price} — live price will convert it.` : "";
@@ -754,6 +845,26 @@ async function fetchLink() {
 $("#fetchBtn").onclick = fetchLink;
 $("#f_url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
 $("#f_url").addEventListener("paste", () => setTimeout(fetchLink, 0));
+
+// A pasted / dropped photo for the open form (wins over the URL field).
+let pastedImage = null;
+async function usePhotoFile(f) {
+  if (!f || !f.type.startsWith("image/")) return false;
+  pastedImage = await fileToDataUrl(f); setPreview(pastedImage);
+  $("#addmsg").textContent = "Photo added — save to keep it.";
+  return true;
+}
+document.addEventListener("paste", async (e) => {
+  if (!$("#overlay").classList.contains("show") || $("#singleMode").hidden) return;
+  const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile();
+  if (f) { e.preventDefault(); await usePhotoFile(f); }
+});
+$(".modal").addEventListener("dragover", (e) => { e.preventDefault(); $("#previewWrap").classList.add("drop"); $("#previewWrap").hidden = false; });
+$(".modal").addEventListener("dragleave", (e) => { if (!e.relatedTarget || !$(".modal").contains(e.relatedTarget)) { $("#previewWrap").classList.remove("drop"); if (!$("#f_preview").getAttribute("src")) $("#previewWrap").hidden = true; } });
+$(".modal").addEventListener("drop", async (e) => {
+  e.preventDefault(); $("#previewWrap").classList.remove("drop");
+  await usePhotoFile([...(e.dataTransfer.files || [])][0]);
+});
 
 function fileToDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
@@ -774,6 +885,7 @@ $("#saveAdd").onclick = async () => {
   };
   const file = $("#f_imgfile").files[0];
   if (file) payload.image_data = await fileToDataUrl(file);
+  else if (pastedImage) payload.image_data = pastedImage;
   const picked = formColors.filter(c => c.selected);
   payload.colors = picked.map(c => ({ name: c.name, image: c.image || null, url: c.url || null,
                                       image_data: c.image_data || null }));
@@ -834,6 +946,24 @@ $("#saveBulk").onclick = async () => {
   await load();
 };
 
+// --- learned sizes ---
+function sizeRows(cat) { return (DATA.sizes || {})[cat] || []; }
+function renderMySizes() {
+  const parts = Object.entries(DATA.sizes || {})
+    .filter(([cat]) => DATA.items.some(i => i.category === cat))
+    .map(([cat, rows]) => `<span><span class="k">${catLabel(cat)}</span>${rows.map(r => `<b>${r.label}</b>`).join(" · ")}</span>`);
+  $("#mysizes").innerHTML = parts.length ? `<span class="k" style="margin:0">my sizes —</span>` + parts.join("") : "";
+}
+function renderSizeHint() {
+  const rows = sizeRows(chosenCategory());
+  $("#sizehint").innerHTML = rows.length
+    ? `usually ${rows.map(r => `<button type="button" data-size="${r.value.split("–")[0]}">${r.label}</button>`).join("")}` : "";
+}
+$("#sizehint").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-size]"); if (b) $("#f_size").value = b.dataset.size;
+});
+$("#f_category").addEventListener("change", renderSizeHint);
+
 // --- load ---
 async function load() {
   DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
@@ -851,7 +981,9 @@ async function load() {
     : `${DATA.items.length} items · ${withImg} photos · ${live} live-priced ${fxNote} · ` +
       `updated ${new Date(DATA.generated).toLocaleString()}`;
   selected.clear();
-  buildTabs(); render();
+  const missing = DATA.items.filter(i => !hasPhoto(i)).length;
+  $("#needPhotoLbl").textContent = `Missing photos (${missing})`;
+  buildTabs(); renderMySizes(); render();
   if (pendingAdd && document.body.classList.contains("owner")) { openRemoteAdd(pendingAdd); pendingAdd = null; }
 }
 
@@ -868,7 +1000,7 @@ $("#publish").onclick = async () => {
     : `Couldn't publish: ${r.error || "unknown error"}`;
 };
 
-["#search","#sort","#hideGot","#onlyLive"].forEach(s =>
+["#search","#sort","#hideGot","#onlyLive","#needPhoto"].forEach(s =>
   document.addEventListener("input", (e) => { if (e.target.closest(s)) render(); }));
 
 load().then(syncFromRepo)
