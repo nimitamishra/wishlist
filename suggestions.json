@@ -1,47 +1,36 @@
 {
-  "note": "Curated starter suggestions based on the wishlist's taste. Regenerated live by Claude when ANTHROPIC_API_KEY is set.",
+  "note": "Picked from what's on the wishlist (brands, cuts, colors, price range). Updated 2026-11-30. Regenerated live by Claude when ANTHROPIC_API_KEY is set.",
   "by_category": {
     "Clothing": [
-      {"brand": "Max Mara", "name": "Teddy Bear Icon Coat", "why": "A luxe statement-outerwear step beyond your Moncler/Canada Goose puffers.", "search": "Max Mara Teddy Bear Icon coat camel"},
-      {"brand": "House of CB", "name": "Corset Mini Dress", "why": "Structured, going-out feel that matches your Tigermist/Peppermayo minis.", "search": "House of CB corset mini dress"},
-      {"brand": "Reformation", "name": "Kourtney Knit Dress", "why": "Elevated everyday piece in your contemporary-boutique lane.", "search": "Reformation Kourtney knit dress"},
-      {"brand": "The Frankie Shop", "name": "Bea Oversized Blazer", "why": "Minimalist tailoring that pairs with the Oak+Fort trench you saved.", "search": "Frankie Shop Bea blazer"},
-      {"brand": "Aritzia", "name": "Wilfred Melina Dress", "why": "On-brand with the Aritzia item you already wishlisted.", "search": "Aritzia Wilfred Melina dress"}
+      {"brand": "Agolde", "name": "Low Slung Baggy Jean", "why": "Same low-rise baggy shape as your Edikted Raelynn and Stradivarius wide-legs, a step up in denim.", "search": "Agolde Low Slung Baggy Jean"},
+      {"brand": "Toteme", "name": "Signature Trench Coat", "why": "Sits between the Oak + Fort trench and the Ralph Lauren maxi trench you saved.", "search": "Toteme signature trench coat"},
+      {"brand": "Jenni Kayne", "name": "Cashmere Cocoon Cardigan", "why": "Soft quiet-luxury knit like your Rag & Bone cashmere and merino picks.", "search": "Jenni Kayne cashmere cocoon cardigan"},
+      {"brand": "Babaton", "name": "Contour Squareneck Bodysuit", "why": "Aritzia's Contour fabric again — you already have the Contour tube top and the Altar bustier saved.", "search": "Aritzia Babaton Contour squareneck bodysuit"},
+      {"brand": "House of CB", "name": "Corset Mini Dress", "why": "Corset-top-meets-mini, like the Outcast Elvira set and your Tiger Mist / Edikted minis.", "search": "House of CB corset mini dress"}
     ],
     "shoes": [
-      {"brand": "Adidas", "name": "Samba OG", "why": "The other vintage low-profile sneaker to sit beside your Onitsuka + Reebok Club C.", "search": "adidas Samba OG cream"},
-      {"brand": "Amina Muaddi", "name": "Begum Slingback Pump", "why": "Statement heel in the Mach & Mach / Le Silla register you're drawn to.", "search": "Amina Muaddi Begum slingback"},
-      {"brand": "Jacquemus", "name": "Les Chaussures Pralu", "why": "Sculptural designer flat to round out your heel-heavy list.", "search": "Jacquemus Pralu flat"},
-      {"brand": "New Balance", "name": "1906R", "why": "A techy retro runner complementing the Onitsuka/Mexico 66 vibe.", "search": "New Balance 1906R silver"},
-      {"brand": "Charles & Keith", "name": "Leather Knee Boots", "why": "Same accessible-luxe label you already pulled heels from.", "search": "Charles and Keith leather knee high boots"}
-    ],
-    "makeup + skincare": [
-      {"brand": "Rhode", "name": "Peptide Lip Tint", "why": "Viral hydrating tint that fits your Sephora + K-beauty mix.", "search": "Rhode peptide lip tint"},
-      {"brand": "Laneige", "name": "Lip Sleeping Mask", "why": "K-beauty staple alongside your JudyDoll picks.", "search": "Laneige lip sleeping mask berry"},
-      {"brand": "Rare Beauty", "name": "Soft Pinch Liquid Blush", "why": "Best-seller blush to pair with your ABH/Huda base.", "search": "Rare Beauty Soft Pinch liquid blush"},
-      {"brand": "Beauty of Joseon", "name": "Relief Sun SPF50", "why": "Cult K-skincare SPF in your skincare lane.", "search": "Beauty of Joseon Relief Sun sunscreen"},
-      {"brand": "Charlotte Tilbury", "name": "Pillow Talk Lip Liner", "why": "Universally loved liner to complete the Dior/ABH kit.", "search": "Charlotte Tilbury Pillow Talk lip liner"}
+      {"brand": "Puma", "name": "Speedcat OG", "why": "Slim retro sneaker in the same lane as your Onitsuka Mexico 66s, Sambas and Club Cs.", "search": "Puma Speedcat OG"},
+      {"brand": "Amina Muaddi", "name": "Begum Slingback Pump", "why": "Statement heel in the Mach & Mach / Le Silla / GCDS register.", "search": "Amina Muaddi Begum slingback"},
+      {"brand": "Alaïa", "name": "Mesh Ballet Flat", "why": "A designer flat to balance a list that's mostly pumps.", "search": "Alaia mesh ballet flats"},
+      {"brand": "Charles & Keith", "name": "Slingback Kitten Heel Pumps", "why": "Same brand as your Kyra and Emmy pumps, lower heel for everyday.", "search": "Charles & Keith slingback kitten heel pumps"}
     ],
     "perfumes": [
-      {"brand": "Maison Margiela", "name": "Replica Jazz Club", "why": "Another Replica to extend your collection.", "search": "Maison Margiela Replica Jazz Club"},
-      {"brand": "Le Labo", "name": "Santal 33", "why": "Iconic woody-musk in the niche lane Replica fans gravitate to.", "search": "Le Labo Santal 33"},
-      {"brand": "Phlur", "name": "Missing Person", "why": "Viral skin-musk that matches the cozy Replica mood.", "search": "Phlur Missing Person perfume"},
-      {"brand": "Glossier", "name": "You Eau de Parfum", "why": "Soft everyday signature scent.", "search": "Glossier You eau de parfum"},
-      {"brand": "Byredo", "name": "Mojave Ghost", "why": "Elegant niche pick for special occasions.", "search": "Byredo Mojave Ghost"}
+      {"brand": "Maison Margiela", "name": "Replica Lazy Sunday Morning", "why": "You've saved Beach Walk, Sailing Day and Bubble Bath — this is the clean-musk one in the line.", "search": "Maison Margiela Replica Lazy Sunday Morning"},
+      {"brand": "Chanel", "name": "Chance Eau Fraîche", "why": "The brighter sister of the Chance Eau Tendre you saved.", "search": "Chanel Chance Eau Fraiche eau de toilette"},
+      {"brand": "Phlur", "name": "Missing Person", "why": "Skin-scent musk in the same soft, clean family as the Replicas.", "search": "Phlur Missing Person eau de parfum"},
+      {"brand": "Byredo", "name": "Blanche", "why": "Fresh-laundry white florals, close to Bubble Bath but more polished.", "search": "Byredo Blanche eau de parfum"},
+      {"brand": "Kayali", "name": "Vanilla 28", "why": "A warmer option next to the Gucci Flora Gorgeous Jasmine.", "search": "Kayali Vanilla 28"}
     ],
-    "jewelry": [
-      {"brand": "Mejuri", "name": "Bold Hoops", "why": "Demi-fine staple to start filling your empty jewelry tab.", "search": "Mejuri bold hoops gold"},
-      {"brand": "Vivienne Westwood", "name": "Mini Bas Relief Choker", "why": "Statement piece that suits your trend-forward edge.", "search": "Vivienne Westwood mini Bas Relief choker"},
-      {"brand": "Astrid & Miyu", "name": "Hera Bracelet Stack", "why": "Layerable everyday set.", "search": "Astrid and Miyu Hera bracelet"},
-      {"brand": "Pandora", "name": "Pavé Tennis Bracelet", "why": "Accessible sparkle to anchor the collection.", "search": "Pandora pave tennis bracelet"},
-      {"brand": "Cartier", "name": "Love Bracelet", "why": "The aspirational grail to match your luxury outerwear taste.", "search": "Cartier Love bracelet"}
+    "makeup + skincare": [
+      {"brand": "Rare Beauty", "name": "Soft Pinch Liquid Blush", "why": "Easy everyday color to go with the Make Up For Ever Artist pencil.", "search": "Rare Beauty Soft Pinch liquid blush"},
+      {"brand": "Rom&nd", "name": "Juicy Lasting Tint", "why": "Rom&nd was on your original makeup tab.", "search": "romand juicy lasting tint"},
+      {"brand": "Dior", "name": "Addict Lip Glow Oil", "why": "Dior was on your original makeup tab too.", "search": "Dior Addict Lip Glow Oil"},
+      {"brand": "Beauty of Joseon", "name": "Relief Sun: Rice + Probiotics SPF 50", "why": "From the K-beauty brands you'd listed (Beauty of Joseon, Round Lab, Dr. Jart).", "search": "Beauty of Joseon Relief Sun rice probiotics"}
     ],
     "miscaccessories": [
-      {"brand": "Polène", "name": "Numéro Un Nano", "why": "Quiet-luxury bag to go with your Miu Miu/Dior accessories.", "search": "Polene Numero Un Nano camel"},
-      {"brand": "Miu Miu", "name": "Wander Matelassé Pouch", "why": "Same Miu Miu line as your saved sunglasses.", "search": "Miu Miu Wander matelasse pouch"},
-      {"brand": "Carhartt WIP", "name": "Canvas Tote", "why": "Streetwear staple that matches your Carhartt beanie.", "search": "Carhartt WIP canvas tote bag"},
-      {"brand": "Ray-Ban", "name": "Wayfarer Reverse", "why": "Everyday sunglasses option below the designer pairs.", "search": "Ray-Ban Wayfarer Reverse"},
-      {"brand": "Longchamp", "name": "Le Pliage Filet Bag", "why": "Trend-driven net bag for casual days.", "search": "Longchamp Le Pliage Filet"}
+      {"brand": "Prada", "name": "Symbole Sunglasses", "why": "Bold acetate frame next to your Miu Miu and Dior sunglasses.", "search": "Prada Symbole sunglasses"},
+      {"brand": "Miu Miu", "name": "Wander Matelassé Hobo Bag", "why": "Your most-saved accessories brand.", "search": "Miu Miu Wander matelasse hobo bag"},
+      {"brand": "Acne Studios", "name": "Face Patch Rib Beanie", "why": "A dressier take on the Carhartt heart-patch beanie.", "search": "Acne Studios face patch rib beanie"}
     ]
   }
 }

@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import build
 import llm
 import scrape
+import sizes
 import add as adder
 import publish as publisher
 
@@ -158,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = load_data()
                 text = " ".join(str(x) for x in (r.get("name"), r.get("url")) if x)
                 r["category_guess"] = scrape.guess_category(text, data.get("categories", []), r.get("name"))
+                r["size_guess"] = sizes.size_for(data.get("sizes") or {}, r["category_guess"] or "", r.get("name") or "")
             self._json(r)
         elif path == "/api/add-links":
             urls = body.get("urls") or []

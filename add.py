@@ -19,6 +19,7 @@ import datetime
 
 import build
 import scrape
+import sizes
 
 
 def existing_urls():
@@ -26,7 +27,7 @@ def existing_urls():
     return {i.get("url") for i in data.get("items", []) if i.get("url")}
 
 
-def make_entry(parsed, category=None, want=None, categories=()):
+def make_entry(parsed, category=None, want=None, categories=(), learned=None):
     fields = {}
     if parsed.get("brand"):
         fields["Brand"] = parsed["brand"]
@@ -42,6 +43,11 @@ def make_entry(parsed, category=None, want=None, categories=()):
     if not category:
         text = " ".join(str(x) for x in (parsed.get("name"), parsed.get("url")) if x)
         category = scrape.guess_category(text, categories, parsed.get("name")) or "added"
+    # Pre-fill your usual size for this kind of item (learned from the list).
+    if learned and "Size" not in fields:
+        guess = sizes.size_for(learned, category, parsed.get("name") or "")
+        if guess:
+            fields["Size"] = guess
     return {
         "category": category,
         "fields": fields,
@@ -74,13 +80,14 @@ def add_links(urls, category=None, want=None, rebuild=True, log=print):
             results.append({"url": url, "ok": False, "error": parsed.get("error")})
             log(f"  skip ({parsed.get('error')}): {url[:80]}")
             continue
-        entry = make_entry(parsed, category, want, categories)
+        entry = make_entry(parsed, category, want, categories, data.get("sizes") or {})
         items.append(entry)
         have.add(url)
         label = " ".join(filter(None, [entry["fields"].get("Brand"), entry["fields"].get("Name")]))
         results.append({"url": url, "ok": True, "label": label, "category": entry["category"],
                         "blocked": parsed.get("blocked")})
         log(f"  + [{entry['category']}] {label or url[:60]}"
+            + (f"  size {entry['fields']['Size']}" if entry["fields"].get("Size") else "")
             + ("  (store blocked reading — guessed from link)" if parsed.get("blocked") else ""))
         # save as we go so a crash halfway doesn't lose earlier links
         build.USER_ITEMS_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False))

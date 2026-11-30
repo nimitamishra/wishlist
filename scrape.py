@@ -55,20 +55,23 @@ COLORS = {
 CATEGORY_HINTS = [
     ("shoes", ["shoe", "sneaker", "heel", "pump", "boot", "sandal", "loafer",
                "mule", "slingback", "flat", "trainer", "slipper", "clog", "/sneakers/"]),
-    ("perfumes", ["parfum", "eau de", "perfume", "fragrance", "cologne", "edp", "edt"]),
+    ("perfumes", ["parfum", "eau de", "eau tendre", "toilette", "perfume", "fragrance", "cologne",
+                  "edp", "edt", "replica"]),
     ("jewelry", ["ring", "necklace", "earring", "bracelet", "pendant", "anklet",
                  "jewelry", "jewellery", "chain", "hoop", "stud"]),
     ("makeup + skincare", ["lip", "blush", "mascara", "foundation", "concealer",
                            "serum", "face cream", "eye cream", "cleanser", "toner", "sunscreen",
                            "palette", "gloss", "tint", "eyeliner", "moisturizer",
-                           "mask", "skincare", "makeup", "sephora", "yesstyle"]),
+                           "mask", "skincare", "makeup", "pencil", "liner", "brow"]),
     ("miscaccessories", ["sunglass", "bag", "beanie", "hat", "scarf", "belt",
                          "wallet", "glove", "purse", "tote", "clutch", "cap",
                          "hair clip", "keychain"]),
     ("cars", ["car", "porsche", "mercedes", "bmw", "tesla", "audi"]),
     ("Clothing", ["dress", "top", "skirt", "jacket", "coat", "parka", "blazer",
                   "pant", "jean", "short", "shirt", "sweater", "hoodie", "tee",
-                  "playsuit", "romper", "cardigan", "vest", "legging", "bodysuit"]),
+                  "playsuit", "romper", "cardigan", "vest", "legging", "bodysuit",
+                  "crewneck", "henley", "long sleeve", "bustier", "corset", "sweatpant",
+                  "jogger", "knit", "cashmere", "turtleneck", "tank", "camisole", "trench"]),
 ]
 
 
@@ -131,10 +134,17 @@ def _looks_like_id(seg):
     return False
 
 
+KNOWN_BRANDS = {"rag-bone": "Rag & Bone", "thenorthface": "The North Face", "charleskeith": "Charles & Keith",
+                "samedelman": "Sam Edelman", "onitsukatiger": "Onitsuka Tiger", "palaceskateboards": "Palace",
+                "oakandfort": "Oak + Fort", "outcast-clothing": "Outcast", "danielleguiziony": "Danielle Guizio"}
+
+
 def brand_from_url(url):
     label = _host_label(url)
     if label in MULTI_BRAND:
         return None
+    if label in KNOWN_BRANDS:
+        return KNOWN_BRANDS[label]
     return _titleize(label.replace("-", " "))
 
 
@@ -261,8 +271,11 @@ def from_shopify(url, prod):
     if selected and selected.get("featured_image"):
         img = selected["featured_image"].get("src")
     img = _abs(img or prod.get("featured_image") or (prod.get("images") or [None])[0], url)
+    vendor = prod.get("vendor") or ""
+    if not vendor or re.search(r"\d", vendor) and ("_" in vendor or vendor.lower() == (prod.get("handle") or "").lower()):
+        vendor = brand_from_url(url)   # some stores put the SKU in "vendor"
     return {
-        "brand": prod.get("vendor") or brand_from_url(url),
+        "brand": vendor,
         "name": html.unescape(prod.get("title") or "") or None,
         "color": color,
         "price": price,
