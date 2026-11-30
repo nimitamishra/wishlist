@@ -5,6 +5,8 @@ overrides.json
 data.json
 cache.json
 images/
+# built by publish.py, pushed to the gh-pages branch only
+.site/
 
 # Python
 __pycache__/

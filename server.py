@@ -6,6 +6,9 @@ Serves the static page plus a small JSON API:
   POST /api/add      add an item from the UI (link and/or uploaded image)
   POST /api/edit     edit an existing item (stored as an override)
   POST /api/delete   hide an item (stored as an override; sheet is untouched)
+  POST /api/parse    read a product link -> brand/name/color/price/photo
+  POST /api/add-links  add many links at once (each parsed + auto-categorized)
+  POST /api/publish  push the read-only copy to GitHub Pages
   POST /api/suggest  Claude-powered "you might also like"  (optional)
   POST /api/cheaper  Claude-powered "cheaper elsewhere"    (optional)
   GET  /api/fx       live exchange rates
@@ -27,6 +30,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import build
 import llm
+import scrape
+import add as adder
+import publish as publisher
 
 HERE = Path(__file__).resolve().parent
 IMAGES_DIR = HERE / "images"
@@ -65,6 +71,17 @@ def save_image(data_url):
     fname = f"img_{int(time.time()*1000)}.{ext}"
     (IMAGES_DIR / fname).write_bytes(base64.b64decode(b64))
     return f"images/{fname}"
+
+
+def clean_colors(colors):
+    """Normalize the chosen colors list from the UI; save uploaded screenshots."""
+    out = []
+    for c in colors or []:
+        if not isinstance(c, dict) or not str(c.get("name") or "").strip():
+            continue
+        img = save_image(c["image_data"]) if c.get("image_data") else (c.get("image") or None)
+        out.append({"name": str(c["name"]).strip(), "image": img, "url": c.get("url") or None})
+    return out
 
 
 def load_data():
@@ -128,16 +145,39 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self._read_body()
-        if self.path.startswith("/api/add"):
+        path = self.path.split("?")[0].rstrip("/")
+        if path == "/api/add":
             self._add_item(body)
-        elif self.path.startswith("/api/edit"):
+        elif path == "/api/edit":
             self._edit_item(body)
-        elif self.path.startswith("/api/delete"):
+        elif path == "/api/delete":
             self._delete_item(body)
-        elif self.path.startswith("/api/suggest"):
+        elif path == "/api/parse":
+            r = scrape.parse_product(body.get("url"))
+            if r.get("ok"):
+                data = load_data()
+                text = " ".join(str(x) for x in (r.get("name"), r.get("url")) if x)
+                r["category_guess"] = scrape.guess_category(text, data.get("categories", []), r.get("name"))
+            self._json(r)
+        elif path == "/api/add-links":
+            urls = body.get("urls") or []
+            if isinstance(urls, str):
+                urls = re.findall(r"https?://\S+", urls)
+            try:
+                res = adder.add_links(urls, body.get("category") or None,
+                                      body.get("want") or None, log=lambda *a: None)
+                self._json({"ok": True, "results": res})
+            except Exception as e:
+                self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+        elif path == "/api/publish":
+            try:
+                self._json(publisher.publish(log=lambda *a: None))
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)}, 500)
+        elif path == "/api/suggest":
             data = load_data()
             self._json(llm.suggest(data.get("items", []), body.get("category")))
-        elif self.path.startswith("/api/cheaper"):
+        elif path == "/api/cheaper":
             data = load_data()
             item = next(
                 (i for i in data.get("items", []) if str(i.get("id")) == str(body.get("id"))),
@@ -161,10 +201,11 @@ class Handler(BaseHTTPRequestHandler):
             image_path = body["image_url"]
 
         entry = {
-            "category": body.get("category") or "added",
+            "category": (body.get("category") or "added").strip(),
             "fields": fields,
             "url": body.get("url") or None,
             "image": image_path,
+            "colors": clean_colors(body.get("colors")),
             "added": datetime.datetime.now().isoformat(timespec="seconds"),
         }
         items = load_user_items()
@@ -172,9 +213,9 @@ class Handler(BaseHTTPRequestHandler):
         USER_ITEMS_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False))
 
         # Rebuild data.json so the new item appears (also fetches its photo/price
-        # if it has a link, and refreshes FX). Incremental: existing items skipped.
+        # if it has a link, and refreshes FX). Only the new link is fetched.
         try:
-            build.main()
+            build.main(only_urls={entry["url"]} if entry["url"] else set())
             self._json({"ok": True})
         except Exception as e:
             self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
@@ -189,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
         ov = overrides.get(key, {"fields": {}})
         ov.setdefault("fields", {})
         for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
-                  "How Badly Do I Want It?"):
+                  "How Badly Do I Want It?", "Got it?"):
             if k in body:                      # present (even if cleared) -> apply
                 v = body.get(k)
                 if v in (None, ""):
@@ -198,6 +239,10 @@ class Handler(BaseHTTPRequestHandler):
                     ov["fields"][k] = v
         if "url" in body:
             ov["url"] = body.get("url") or None
+        if body.get("category"):
+            ov["category"] = body["category"].strip()
+        if "colors" in body:
+            ov["colors"] = clean_colors(body.get("colors"))
         if body.get("image_data"):
             ov["image"] = save_image(body["image_data"])
         elif body.get("image_url"):
@@ -206,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
         overrides[key] = ov
         OVERRIDES_FILE.write_text(json.dumps(overrides, indent=2, ensure_ascii=False))
         try:
-            build.main()
+            build.main(only_urls={ov["url"]} if ov.get("url") else set())
             self._json({"ok": True})
         except Exception as e:
             self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)

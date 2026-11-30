@@ -17,6 +17,20 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
 - **Price history** sparklines (accumulates as you re-run / schedule builds).
 - **Currency → USD** using live exchange rates, so you see real cost.
 - **Per-category total** ("cost to own everything") + **multi-select total**.
+- **Paste a link, get the details** — the add form reads the product page
+  (Shopify stores, JSON-LD / OpenGraph tags) and fills in brand, name, color,
+  price and photo, and guesses the category. If a store blocks automated
+  reads, it guesses brand / name / color from the link itself. Paste many
+  links at once with "Paste many links", or from the terminal:
+  `python3 add.py URL [URL ...]` (`--category shoes`, `--want 5`).
+- **Multiple colors per item** — pasting a link finds every color the item
+  comes in, with a photo per color: colors inside the product, *and* colors the
+  store sells as separate pages under the same name (found through the store's
+  own search; Shopify) or JSON-LD ProductGroup variants. Pick the colors you
+  want; add any color by hand with a photo URL or an uploaded screenshot. Cards
+  show swatches that swap the photo, and totals count each color you want.
+- **Delete items** — hides them via `overrides.json`; the sheet is untouched.
+  Rows with no name and no link (blank template rows, total rows) are skipped.
 - **Add & edit items in the UI** — add new items, or fill in/fix existing rows
   (e.g. ones missing a name or link). Edits are stored as an overlay and never
   touch your original spreadsheet; adding a link makes that item start fetching.
@@ -42,6 +56,18 @@ export ANTHROPIC_API_KEY=sk-ant-...
 ```
 Without a key these degrade to curated suggestions + a Google Shopping search.
 
+## Share it (GitHub Pages)
+Click **Publish ↗** in the app, or run:
+```bash
+python3 publish.py
+```
+This builds a **read-only** copy (no add/edit/delete, items marked "Got it?"
+left out) and force-pushes it to the `gh-pages` branch, then turns on GitHub
+Pages if needed. It lives at `https://<you>.github.io/<repo>/`. Personal data
+only goes to `gh-pages`, never `main`, but the site is public to anyone with
+the link. Re-publish after adding items. `python3 publish.py --dry-run`
+builds `.site/` locally without pushing.
+
 ## Keeping prices fresh
 ```bash
 python3 build.py            # incremental (skips items checked in ~20h)
@@ -56,8 +82,10 @@ Schedule a daily refresh so price history builds on its own:
 ## How it works
 - `build.py` — reads the xlsx + UI-added items (`user_items.json`), scrapes
   photo/price/currency, fetches FX, writes `data.json` + price history in `cache.json`.
-- `server.py` — serves the page and a small JSON API (`/api/add`, `/api/suggest`,
-  `/api/cheaper`, `/api/fx`).
+- `server.py` — serves the page and a small JSON API (`/api/add`, `/api/edit`,
+  `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`, `/api/fx`).
+- `publish.py` — builds the read-only site and pushes it to `gh-pages`.
+- `scrape.py` — reads a product link into wishlist fields; `add.py` — bulk add from links.
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
 - `index.html` — the single-file UI.
 
