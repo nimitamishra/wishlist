@@ -230,7 +230,7 @@ class Handler(BaseHTTPRequestHandler):
         ov = overrides.get(key, {"fields": {}})
         ov.setdefault("fields", {})
         for k in ("Brand", "Name", "Type", "Color", "Size", "Price",
-                  "How Badly Do I Want It?"):
+                  "How Badly Do I Want It?", "Got it?"):
             if k in body:                      # present (even if cleared) -> apply
                 v = body.get(k)
                 if v in (None, ""):
