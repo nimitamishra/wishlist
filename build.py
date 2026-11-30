@@ -33,6 +33,8 @@ from pathlib import Path
 
 import openpyxl
 
+from sizes import learn_sizes
+
 try:
     import certifi
 
@@ -458,6 +460,8 @@ def main(fetch=True, only_urls=None):
         # add form can still offer them. The page hides empty tabs.
         "categories": sorted({it["category"] for it in items} | set(sheet_categories())),
         "fx": fx,
+        # Your usual sizes per category, learned from the items (sizes.py).
+        "sizes": learn_sizes(out),
     }
     DATA_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
     print(f"Fetched/updated {fetched} pages. Wrote {DATA_FILE.name} "

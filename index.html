@@ -30,6 +30,15 @@
   h1 .heart { font-style: normal; color: var(--accent); font-size: .42em; vertical-align: .9em; margin-left: .08em; }
   .sub { color: var(--muted); font-size: 13px; }
 
+  .mysizes { margin-top: 14px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap;
+    justify-content: center; gap: 4px 18px; }
+  .mysizes b { color: var(--ink); font-weight: 500; }
+  .mysizes .k { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; margin-right: 6px; }
+  .sizehint { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sizehint button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 9px;
+    font-size: 11px; cursor: pointer; }
+  .sizehint button:hover { border-color: var(--ink); }
+
   /* category tabs */
   .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px;
     max-width: var(--wrap); margin: 0 auto; padding: 14px 28px 0; }
@@ -223,6 +232,7 @@
   <div class="eyebrow">things i'd love</div>
   <h1>wishlist<span class="heart">♥</span></h1>
   <div class="sub" id="summary">Loading…</div>
+  <div class="mysizes" id="mysizes"></div>
 </header>
 
 <div class="tabs" id="tabs"></div>
@@ -246,7 +256,7 @@
 <div class="grid" id="grid"></div>
 
 <div class="suggest" id="suggestWrap">
-  <h2>You might also like
+  <h2><span id="suggestTitle">You might also like</span>
     <button class="regen owner-only" id="regen">Refresh with Claude</button>
   </h2>
   <div class="scards" id="scards"></div>
@@ -289,7 +299,7 @@
       </div>
       <div class="row">
         <div><label>Color</label><input type="text" id="f_color"></div>
-        <div><label>Size</label><input type="text" id="f_size"></div>
+        <div><label>Size</label><input type="text" id="f_size"><div class="sizehint" id="sizehint"></div></div>
       </div>
       <div id="colorsWrap">
         <label>Colors you want <span id="colorsHint" style="opacity:.8"></span></label>
@@ -343,7 +353,10 @@ let selected = new Set();
 let llmOn = false;
 // Set by publish.py on the shared GitHub Pages copy: view-only, no server API.
 const READONLY = !!window.WISHLIST_READONLY;
-if (READONLY) document.body.classList.add("ro");
+if (READONLY) {
+  document.body.classList.add("ro");
+  document.getElementById("suggestTitle").textContent = "also my style";
+}
 
 const $ = (s) => document.querySelector(s);
 
@@ -638,6 +651,7 @@ function openModal() {
   $("#f_bulkcat").innerHTML = catOptions(null, `<option value="">Auto-detect per item</option>`);
   $("#f_bulk").value = ""; $("#bulkres").innerHTML = "";
   showMode(false);
+  renderSizeHint();
   $("#overlay").classList.add("show");
   setTimeout(() => $("#f_url").focus(), 50);
 }
@@ -655,6 +669,7 @@ function openEdit(item) {
   $("#f_want").value = wantLevel(item) || "";
   $("#f_url").value = item.url || "";
   setPreview(item.image || (item.colors || []).map(c => c.image).find(Boolean));
+  renderSizeHint();
   formColors = (item.colors || []).map(c => ({ ...c, selected: true, manual: true }));
   renderChips();
   showMode(false);
@@ -724,6 +739,8 @@ async function fetchLink() {
   if (r.currency === "USD") put("f_price", r.price);
   if (r.image && !(editKey && $("#f_imgurl").value)) { $("#f_imgurl").value = r.image; setPreview(r.image); }
   if (!editKey && r.category_guess) $("#f_category").value = r.category_guess;
+  if (r.size_guess) put("f_size", r.size_guess);
+  renderSizeHint();
   // Pre-pick the color the link points at (in edit mode, only if nothing is picked yet).
   mergeColors(r.variants, editKey && formColors.some(c => c.selected) ? null : r.color);
   const priceNote = r.price != null && r.currency !== "USD" ? ` Price is ${r.currency} ${r.price} — live price will convert it.` : "";
@@ -790,6 +807,24 @@ $("#saveBulk").onclick = async () => {
   await load();
 };
 
+// --- learned sizes ---
+function sizeRows(cat) { return (DATA.sizes || {})[cat] || []; }
+function renderMySizes() {
+  const parts = Object.entries(DATA.sizes || {})
+    .filter(([cat]) => DATA.items.some(i => i.category === cat))
+    .map(([cat, rows]) => `<span><span class="k">${catLabel(cat)}</span>${rows.map(r => `<b>${r.label}</b>`).join(" · ")}</span>`);
+  $("#mysizes").innerHTML = parts.length ? `<span class="k" style="margin:0">my sizes —</span>` + parts.join("") : "";
+}
+function renderSizeHint() {
+  const rows = sizeRows(chosenCategory());
+  $("#sizehint").innerHTML = rows.length
+    ? `usually ${rows.map(r => `<button type="button" data-size="${r.value.split("–")[0]}">${r.label}</button>`).join("")}` : "";
+}
+$("#sizehint").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-size]"); if (b) $("#f_size").value = b.dataset.size;
+});
+$("#f_category").addEventListener("change", renderSizeHint);
+
 // --- load ---
 async function load() {
   DATA = await fetch("data.json?_=" + Date.now()).then(r => r.json());
@@ -807,7 +842,7 @@ async function load() {
     : `${DATA.items.length} items · ${withImg} photos · ${live} live-priced ${fxNote} · ` +
       `updated ${new Date(DATA.generated).toLocaleString()}`;
   selected.clear();
-  buildTabs(); render();
+  buildTabs(); renderMySizes(); render();
 }
 
 $("#publish").onclick = async () => {

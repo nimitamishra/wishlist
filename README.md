@@ -29,6 +29,11 @@ fetch product photos / prices / exchange rates (and Claude calls, if you opt in)
   own search; Shopify) or JSON-LD ProductGroup variants. Pick the colors you
   want; add any color by hand with a photo URL or an uploaded screenshot. Cards
   show swatches that swap the photo, and totals count each color you want.
+- **Learns your sizes** — `sizes.py` reads the Size column across your items
+  and keeps your usual size per category and kind (letter, jeans waist, US/EU
+  shoe, sneaker W/M). New items get it pre-filled (jeans get the waist size),
+  the add form offers your usual sizes as one-tap chips, and the shared site
+  shows a "my sizes" line so gifts fit.
 - **Delete items** — hides them via `overrides.json`; the sheet is untouched.
   Rows with no name and no link (blank template rows, total rows) are skipped.
 - **Add & edit items in the UI** — add new items, or fill in/fix existing rows
@@ -85,6 +90,7 @@ Schedule a daily refresh so price history builds on its own:
 - `server.py` — serves the page and a small JSON API (`/api/add`, `/api/edit`,
   `/api/delete`, `/api/parse`, `/api/add-links`, `/api/suggest`, `/api/cheaper`, `/api/fx`).
 - `publish.py` — builds the read-only site and pushes it to `gh-pages`.
+- `sizes.py` — learns your usual sizes from the list.
 - `scrape.py` — reads a product link into wishlist fields; `add.py` — bulk add from links.
 - `llm.py` — optional Claude calls (uses `claude-opus-4-8`); no-ops without a key.
 - `index.html` — the single-file UI.

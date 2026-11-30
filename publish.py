@@ -83,6 +83,7 @@ def public_data():
         "items": items,
         "categories": cats,
         "fx": data.get("fx", {}),
+        "sizes": data.get("sizes", {}),
     }
 
 
